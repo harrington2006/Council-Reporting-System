@@ -1,0 +1,189 @@
+
+from fastapi import FastAPI, APIRouter, HTTPException
+
+app = FastAPI(title="CIVICLENS API")
+
+# Generic
+
+@app.get("/")
+async def root():
+    return {"message": "Welcome to CIVICLENS API"}
+
+
+@app.get("/api/health")
+async def health_check():
+    return {"status": "healthy"}
+
+
+# Authentication
+
+auth_router = APIRouter(prefix="/api/auth", tags=["Authentication"])
+
+
+@auth_router.post("/register")
+async def register():
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+@auth_router.post("/login")
+async def login():
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+@auth_router.post("/logout")
+async def logout():
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+# User Routes
+
+user_router = APIRouter(prefix="/api/users", tags=["Users"])
+
+
+@user_router.get("/me")
+async def get_current_user():
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+@user_router.get("/{user_id}")
+async def get_user(user_id: int):
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+@user_router.patch("/me")
+async def update_profile():
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+# Issue Routes
+
+issue_router = APIRouter(prefix="/api/issues", tags=["Issues"])
+
+
+@issue_router.get("/")
+async def get_issues():
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+@issue_router.post("/")
+async def create_issue():
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+@issue_router.get("/{issue_id}")
+async def get_issue(issue_id: int):
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+@issue_router.patch("/{issue_id}")
+async def update_issue(issue_id: int):
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+@issue_router.get("/{issue_id}/timeline")
+async def get_issue_timeline(issue_id: int):
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+# Discussion routes
+
+discussion_router = APIRouter(
+    prefix="/api/issues",
+    tags=["Discussion"]
+)
+
+
+@discussion_router.get("/{issue_id}/comments")
+async def get_comments(issue_id: int):
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+@discussion_router.post("/{issue_id}/comments")
+async def create_comment(issue_id: int):
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+# Voting routes
+
+vote_router = APIRouter(prefix="/api/issues", tags=["Voting"])
+
+
+@vote_router.post("/{issue_id}/votes")
+async def vote_on_issue(issue_id: int):
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+@vote_router.delete("/{issue_id}/votes")
+async def remove_vote(issue_id: int):
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+# Moderation routes
+
+moderation_router = APIRouter(
+    prefix="/api/moderation",
+    tags=["Moderation"]
+)
+
+
+@moderation_router.post("/flags")
+async def flag_issue():
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+@moderation_router.get("/flags")
+async def get_flags():
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+@moderation_router.patch("/flags/{flag_id}")
+async def review_flag(flag_id: int):
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+@moderation_router.post("/appeals")
+async def submit_appeal():
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+# Council response routes
+
+response_router = APIRouter(
+    prefix="/api/issues",
+    tags=["Council Responses"]
+)
+
+
+@response_router.get("/{issue_id}/responses")
+async def get_responses(issue_id: int):
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+@response_router.post("/{issue_id}/responses")
+async def create_response(issue_id: int):
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+# Dashboard routes
+
+dashboard_router = APIRouter(
+    prefix="/api/dashboard",
+    tags=["Dashboard"]
+)
+
+
+@dashboard_router.get("/")
+async def get_dashboard():
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+# Register all routers
+
+app.include_router(auth_router)
+app.include_router(user_router)
+app.include_router(issue_router)
+app.include_router(discussion_router)
+app.include_router(vote_router)
+app.include_router(moderation_router)
+app.include_router(response_router)
+app.include_router(dashboard_router)
