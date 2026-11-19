@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import Navbar from './NavBar.tsx';
 import Reporting from './ReportPage.tsx';
+import Proposals from './proposals.tsx';
 
-type Page = 'home' | 'about' | 'contact' | 'reporting';
+type Page = 'home' | 'about' | 'contact' | 'reporting' | 'proposals';
 
 export default function App() {
   const [currentPage, setCurrentPage] = useState<Page>('home');
@@ -15,6 +16,7 @@ export default function App() {
         {currentPage === 'about' && <h1>About</h1>}
         {currentPage === 'contact' && <h1>Contact</h1>}
         {currentPage === 'reporting' && <Reporting />}
+        {currentPage === 'proposals' && <Proposals />}
       </main>
     </div>
   );

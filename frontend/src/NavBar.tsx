@@ -1,4 +1,4 @@
-type Page = 'home' | 'about' | 'contact' | 'reporting';
+type Page = 'home' | 'about' | 'contact' | 'reporting' | 'proposals';
 
 type NavbarProps = {
   currentPage: Page;
@@ -10,6 +10,7 @@ export default function Navbar({ setCurrentPage }: NavbarProps) {
     <nav className="navbar">
       <button className="nav-btn" onClick={() => setCurrentPage('home')}>Home</button>
       <button className="nav-btn" onClick={() => setCurrentPage('reporting')}>Report</button>
+      <button className="nav-btn" onClick={() => setCurrentPage('proposals')}>Proposals</button>
       <button className="nav-btn" onClick={() => setCurrentPage('about')}>About</button>
       <button className="nav-btn" onClick={() => setCurrentPage('contact')}>Contact</button>
     </nav>
