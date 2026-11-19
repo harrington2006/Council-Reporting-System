@@ -1,0 +1,214 @@
+"""
+CivicLens database (SQLite).
+
+Run:  python civiclens_db.py
+The database file and tables are created automatically on first run.
+
+FastAPI usage:
+    @app.get("/issues")
+    def issues(conn = Depends(db.get_db)):
+        return db.search_issues(conn)
+"""
+import hashlib
+import os
+import shutil
+import sqlite3
+import uuid
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.path.join(BASE_DIR, "civiclens.db")
+UPLOAD_DIR = os.path.join(BASE_DIR, "uploads")
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS users (
+    user_id      INTEGER PRIMARY KEY,
+    first_name   TEXT NOT NULL,
+    surname      TEXT NOT NULL,
+    email        TEXT NOT NULL UNIQUE,
+    password     TEXT NOT NULL,
+    account_type TEXT NOT NULL
+                 CHECK (account_type IN ('resident','moderator','council_officer','administrator'))
+);
+
+CREATE TABLE IF NOT EXISTS issues (
+    issue_id        INTEGER PRIMARY KEY,
+    user_id         INTEGER NOT NULL REFERENCES users(user_id),
+    category        TEXT NOT NULL,
+    description     TEXT NOT NULL,
+    desired_outcome TEXT,
+    street_name     TEXT NOT NULL,
+    postcode        TEXT NOT NULL,
+    photo_path      TEXT,
+    status          TEXT NOT NULL DEFAULT 'reported',
+    created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
+);
+
+CREATE TABLE IF NOT EXISTS posts (
+    post_id    INTEGER PRIMARY KEY,
+    issue_id   INTEGER NOT NULL REFERENCES issues(issue_id),
+    user_id    INTEGER NOT NULL REFERENCES users(user_id),
+    post_type  TEXT NOT NULL CHECK (post_type IN ('proposal','question','evidence','concern')),
+    text       TEXT NOT NULL,
+    seq        INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
+);
+
+CREATE TABLE IF NOT EXISTS status_history (
+    history_id INTEGER PRIMARY KEY,
+    issue_id   INTEGER NOT NULL REFERENCES issues(issue_id),
+    user_id    INTEGER NOT NULL REFERENCES users(user_id),
+    old_status TEXT,
+    new_status TEXT NOT NULL,
+    seq        INTEGER NOT NULL,
+    changed_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
+);
+"""
+
+
+# Next number in the shared timeline order (clock times can tie, this cannot)
+NEXT_SEQ = """(SELECT coalesce(max(seq), 0) + 1 FROM
+              (SELECT seq FROM posts UNION ALL SELECT seq FROM status_history))"""
+
+
+def connect(path=DB_PATH):
+    # check_same_thread=False: FastAPI may open the connection in one thread
+    # and use it in another. Safe here because each request gets its own connection.
+    conn = sqlite3.connect(path, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    conn.executescript(SCHEMA)
+    return conn
+
+
+def get_db():
+    """FastAPI dependency: one connection per request, closed afterwards."""
+    conn = connect()
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+
+def save_photo(file, filename):
+    """Save an uploaded photo to uploads/ and return the path to store.
+    With FastAPI: save_photo(photo.file, photo.filename)"""
+    ext = os.path.splitext(filename)[1].lower()
+    if ext not in (".jpg", ".jpeg", ".png"):
+        raise ValueError("photo must be .jpg, .jpeg or .png")
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
+    name = uuid.uuid4().hex + ext
+    with open(os.path.join(UPLOAD_DIR, name), "wb") as out:
+        shutil.copyfileobj(file, out)
+    return "uploads/" + name
+
+
+def hash_password(password):
+    return hashlib.sha256(password.encode()).hexdigest()
+
+
+# Story 1: log in as resident, moderator, council officer or administrator
+def register(conn, first_name, surname, email, password, account_type="resident"):
+    cur = conn.execute(
+        "INSERT INTO users (first_name, surname, email, password, account_type) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (first_name, surname, email.lower(), hash_password(password), account_type))
+    conn.commit()
+    return cur.lastrowid
+
+
+def login(conn, email, password):
+    """Returns the user as a dict (without the password), or None."""
+    user = conn.execute("SELECT * FROM users WHERE email = ? AND password = ?",
+                        (email.lower(), hash_password(password))).fetchone()
+    if user is None:
+        return None
+    user = dict(user)
+    del user["password"]
+    return user
+
+
+# Story 2: report an issue
+def report_issue(conn, user_id, category, description, street_name, postcode,
+                 desired_outcome=None, photo_path=None):
+    cur = conn.execute(
+        "INSERT INTO issues (user_id, category, description, desired_outcome, "
+        "street_name, postcode, photo_path) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (user_id, category, description, desired_outcome, street_name, postcode, photo_path))
+    conn.execute("INSERT INTO status_history (issue_id, user_id, new_status, seq) "
+                 f"VALUES (?, ?, 'reported', {NEXT_SEQ})", (cur.lastrowid, user_id))
+    conn.commit()
+    return cur.lastrowid
+
+
+# Story 3: search and filter issues
+def search_issues(conn, keyword="", category=None, status=None):
+    sql = "SELECT * FROM issues WHERE description LIKE ?"
+    params = [f"%{keyword}%"]
+    if category:
+        sql += " AND category = ?"
+        params.append(category)
+    if status:
+        sql += " AND status = ?"
+        params.append(status)
+    return [dict(row) for row in conn.execute(sql, params)]
+
+
+# Story 4: add to an issue's discussion
+def add_post(conn, issue_id, user_id, post_type, text):
+    cur = conn.execute("INSERT INTO posts (issue_id, user_id, post_type, text, seq) "
+                       f"VALUES (?, ?, ?, ?, {NEXT_SEQ})", (issue_id, user_id, post_type, text))
+    conn.commit()
+    return cur.lastrowid
+
+
+# Story 5: council officer updates status, every change goes on the timeline
+def update_status(conn, issue_id, user_id, new_status):
+    user = conn.execute("SELECT account_type FROM users WHERE user_id = ?",
+                        (user_id,)).fetchone()
+    if user is None or user["account_type"] != "council_officer":
+        raise PermissionError("only council officers can update status")
+    issue = conn.execute("SELECT status FROM issues WHERE issue_id = ?",
+                         (issue_id,)).fetchone()
+    if issue is None:
+        raise ValueError(f"issue {issue_id} not found")
+    old = issue["status"]
+    conn.execute("UPDATE issues SET status = ? WHERE issue_id = ?", (new_status, issue_id))
+    conn.execute("INSERT INTO status_history (issue_id, user_id, old_status, new_status, seq) "
+                 f"VALUES (?, ?, ?, ?, {NEXT_SEQ})", (issue_id, user_id, old, new_status))
+    conn.commit()
+
+
+def get_timeline(conn, issue_id):
+    rows = conn.execute("""
+        SELECT seq, changed_at AS time, 'status' AS type,
+               coalesce(old_status || ' -> ', '') || new_status AS detail
+        FROM status_history WHERE issue_id = ?
+        UNION ALL
+        SELECT seq, created_at, post_type, text FROM posts WHERE issue_id = ?
+        ORDER BY seq""", (issue_id, issue_id))
+    return [dict(row) for row in rows]
+
+
+if __name__ == "__main__":
+    if os.path.exists(DB_PATH):
+        os.remove(DB_PATH)
+    conn = connect()
+
+    amira = register(conn, "Amira", "Khan", "amira@example.com", "pass123")
+    ben = register(conn, "Ben", "Hughes", "ben@example.com", "pass123")
+    officer = register(conn, "Oliver", "Grant", "officer@example.com", "pass123",
+                       "council_officer")
+
+    print("Logged in:", login(conn, "ben@example.com", "pass123")["first_name"])
+
+    issue = report_issue(conn, amira, "Pothole", "Deep pothole by the bus stop",
+                         "Wivenhoe Road", "CO4 3SQ", "Fill it in", "uploads/pothole.jpg")
+    print("Search 'pothole':", len(search_issues(conn, "pothole")), "result")
+
+    add_post(conn, issue, ben, "evidence", "It got bigger since Monday.")
+    update_status(conn, issue, officer, "in_progress")
+
+    print("\nTimeline:")
+    for row in get_timeline(conn, issue):
+        print(row["time"], row["type"], "-", row["detail"])
+    conn.close()
