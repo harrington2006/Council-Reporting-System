@@ -5,7 +5,7 @@ type NavbarProps = {
   setCurrentPage: (page: Page) => void;
 };
 
-export default function Navbar({ currentPage, setCurrentPage }: NavbarProps) {
+export default function Navbar({ setCurrentPage }: NavbarProps) {
   return (
     <nav className="navbar">
       <button className="nav-btn" onClick={() => setCurrentPage('home')}>Home</button>
