@@ -7,11 +7,11 @@ type NavbarProps = {
 
 export default function Navbar({ currentPage, setCurrentPage }: NavbarProps) {
   return (
-    <nav>
-      <button onClick={() => setCurrentPage('home')}>Home</button>
-      <button onClick={() => setCurrentPage('about')}>About</button>
-      <button onClick={() => setCurrentPage('contact')}>Contact</button>
-      <button onClick={() => setCurrentPage('reporting')}>Reporting</button>
+    <nav className="navbar">
+      <button className="nav-btn" onClick={() => setCurrentPage('home')}>Home</button>
+      <button className="nav-btn" onClick={() => setCurrentPage('reporting')}>Report</button>
+      <button className="nav-btn" onClick={() => setCurrentPage('about')}>About</button>
+      <button className="nav-btn" onClick={() => setCurrentPage('contact')}>Contact</button>
     </nav>
   );
 }

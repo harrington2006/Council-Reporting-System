@@ -1,1 +1,99 @@
 @import "tailwindcss";
+
+
+.navbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 24px;
+  background-color: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.nav-btn {
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background-color: transparent;
+  color: #334155;
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.nav-btn:hover {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+.nav-btn.active {
+  background-color: #0f172a;
+  color: #ffffff;
+  border-color: #0f172a;
+}
+
+.report-page {
+  display: flex;
+  justify-content: center;
+  padding: 24px 16px;
+}
+
+.report-form {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background-color: #fff;
+}
+
+.report-title {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+  padding: 8px;
+  border-radius: 4px;
+  border: 1px solid #aaa;
+  background-color: #fff;
+}
+
+.form-field textarea {
+  resize: vertical;
+}
+
+.upload-label {
+  display: inline-block;
+  width: fit-content;
+  padding: 8px 14px;
+  border-radius: 4px;
+  border: 1px solid #222;
+  background-color: #f5f5f5;
+  color: #222;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.submit-btn {
+  margin-top: 8px;
+  padding: 10px 16px;
+  border-radius: 4px;
+  border: none;
+  background-color: #222;
+  color: #fff;
+  cursor: pointer;
+}

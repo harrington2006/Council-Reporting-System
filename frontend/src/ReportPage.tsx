@@ -1,20 +1,20 @@
 export default function Reporting() {
   return (
-    <div>
-      <form>
-        <h1>Submit a Report</h1>
+    <div className="report-page">
+      <form className="report-form">
+        <h1 className="report-title">Submit a Report</h1>
 
-        <div>
+        <div className="form-field">
           <label htmlFor="street-name">Street Name</label>
           <input id="street-name" type="text" />
         </div>
 
-        <div>
+        <div className="form-field">
           <label htmlFor="postcode">Postcode</label>
           <input id="postcode" type="text" />
         </div>
 
-        <div>
+        <div className="form-field">
           <label htmlFor="category">Category</label>
           <select id="category" defaultValue="">
             <option value="" disabled>
@@ -27,17 +27,17 @@ export default function Reporting() {
           </select>
         </div>
 
-        <div>
+        <div className="form-field">
           <label htmlFor="description">Description</label>
           <textarea id="description" rows={4} />
         </div>
 
-        <div>
-          <label htmlFor="file-upload">Upload Files</label>
+        <div className="form-field">
+          <label htmlFor="file-upload" upload-label>Upload Files</label>
           <input id="file-upload" type="file" multiple />
         </div>
 
-        <button type="submit">Submit</button>
+        <button type="submit" className="submit-btn">Submit</button>
       </form>
     </div>
   );
