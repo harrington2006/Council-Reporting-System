@@ -9,6 +9,7 @@ FastAPI usage:
     def issues(conn = Depends(db.get_db)):
         return db.search_issues(conn)
 """
+
 import hashlib
 import os
 import shutil
@@ -111,15 +112,18 @@ def register(conn, first_name, surname, email, password, account_type="resident"
     cur = conn.execute(
         "INSERT INTO users (first_name, surname, email, password, account_type) "
         "VALUES (?, ?, ?, ?, ?)",
-        (first_name, surname, email.lower(), hash_password(password), account_type))
+        (first_name, surname, email.lower(), hash_password(password), account_type),
+    )
     conn.commit()
     return cur.lastrowid
 
 
 def login(conn, email, password):
     """Returns the user as a dict (without the password), or None."""
-    user = conn.execute("SELECT * FROM users WHERE email = ? AND password = ?",
-                        (email.lower(), hash_password(password))).fetchone()
+    user = conn.execute(
+        "SELECT * FROM users WHERE email = ? AND password = ?",
+        (email.lower(), hash_password(password)),
+    ).fetchone()
     if user is None:
         return None
     user = dict(user)
@@ -128,14 +132,34 @@ def login(conn, email, password):
 
 
 # Story 2: report an issue
-def report_issue(conn, user_id, category, description, street_name, postcode,
-                 desired_outcome=None, photo_path=None):
+def report_issue(
+    conn,
+    user_id,
+    category,
+    description,
+    street_name,
+    postcode,
+    desired_outcome=None,
+    photo_path=None,
+):
     cur = conn.execute(
         "INSERT INTO issues (user_id, category, description, desired_outcome, "
         "street_name, postcode, photo_path) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (user_id, category, description, desired_outcome, street_name, postcode, photo_path))
-    conn.execute("INSERT INTO status_history (issue_id, user_id, new_status, seq) "
-                 f"VALUES (?, ?, 'reported', {NEXT_SEQ})", (cur.lastrowid, user_id))
+        (
+            user_id,
+            category,
+            description,
+            desired_outcome,
+            street_name,
+            postcode,
+            photo_path,
+        ),
+    )
+    conn.execute(
+        "INSERT INTO status_history (issue_id, user_id, new_status, seq) "
+        f"VALUES (?, ?, 'reported', {NEXT_SEQ})",
+        (cur.lastrowid, user_id),
+    )
     conn.commit()
     return cur.lastrowid
 
@@ -155,37 +179,50 @@ def search_issues(conn, keyword="", category=None, status=None):
 
 # Story 4: add to an issue's discussion
 def add_post(conn, issue_id, user_id, post_type, text):
-    cur = conn.execute("INSERT INTO posts (issue_id, user_id, post_type, text, seq) "
-                       f"VALUES (?, ?, ?, ?, {NEXT_SEQ})", (issue_id, user_id, post_type, text))
+    cur = conn.execute(
+        "INSERT INTO posts (issue_id, user_id, post_type, text, seq) "
+        f"VALUES (?, ?, ?, ?, {NEXT_SEQ})",
+        (issue_id, user_id, post_type, text),
+    )
     conn.commit()
     return cur.lastrowid
 
 
 # Story 5: council officer updates status, every change goes on the timeline
 def update_status(conn, issue_id, user_id, new_status):
-    user = conn.execute("SELECT account_type FROM users WHERE user_id = ?",
-                        (user_id,)).fetchone()
+    user = conn.execute(
+        "SELECT account_type FROM users WHERE user_id = ?", (user_id,)
+    ).fetchone()
     if user is None or user["account_type"] != "council_officer":
         raise PermissionError("only council officers can update status")
-    issue = conn.execute("SELECT status FROM issues WHERE issue_id = ?",
-                         (issue_id,)).fetchone()
+    issue = conn.execute(
+        "SELECT status FROM issues WHERE issue_id = ?", (issue_id,)
+    ).fetchone()
     if issue is None:
         raise ValueError(f"issue {issue_id} not found")
     old = issue["status"]
-    conn.execute("UPDATE issues SET status = ? WHERE issue_id = ?", (new_status, issue_id))
-    conn.execute("INSERT INTO status_history (issue_id, user_id, old_status, new_status, seq) "
-                 f"VALUES (?, ?, ?, ?, {NEXT_SEQ})", (issue_id, user_id, old, new_status))
+    conn.execute(
+        "UPDATE issues SET status = ? WHERE issue_id = ?", (new_status, issue_id)
+    )
+    conn.execute(
+        "INSERT INTO status_history (issue_id, user_id, old_status, new_status, seq) "
+        f"VALUES (?, ?, ?, ?, {NEXT_SEQ})",
+        (issue_id, user_id, old, new_status),
+    )
     conn.commit()
 
 
 def get_timeline(conn, issue_id):
-    rows = conn.execute("""
+    rows = conn.execute(
+        """
         SELECT seq, changed_at AS time, 'status' AS type,
                coalesce(old_status || ' -> ', '') || new_status AS detail
         FROM status_history WHERE issue_id = ?
         UNION ALL
         SELECT seq, created_at, post_type, text FROM posts WHERE issue_id = ?
-        ORDER BY seq""", (issue_id, issue_id))
+        ORDER BY seq""",
+        (issue_id, issue_id),
+    )
     return [dict(row) for row in rows]
 
 
@@ -196,13 +233,22 @@ if __name__ == "__main__":
 
     amira = register(conn, "Amira", "Khan", "amira@example.com", "pass123")
     ben = register(conn, "Ben", "Hughes", "ben@example.com", "pass123")
-    officer = register(conn, "Oliver", "Grant", "officer@example.com", "pass123",
-                       "council_officer")
+    officer = register(
+        conn, "Oliver", "Grant", "officer@example.com", "pass123", "council_officer"
+    )
 
     print("Logged in:", login(conn, "ben@example.com", "pass123")["first_name"])
 
-    issue = report_issue(conn, amira, "Pothole", "Deep pothole by the bus stop",
-                         "Wivenhoe Road", "CO4 3SQ", "Fill it in", "uploads/pothole.jpg")
+    issue = report_issue(
+        conn,
+        amira,
+        "Pothole",
+        "Deep pothole by the bus stop",
+        "Wivenhoe Road",
+        "CO4 3SQ",
+        "Fill it in",
+        "uploads/pothole.jpg",
+    )
     print("Search 'pothole':", len(search_issues(conn, "pothole")), "result")
 
     add_post(conn, issue, ben, "evidence", "It got bigger since Monday.")

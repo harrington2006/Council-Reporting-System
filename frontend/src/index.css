@@ -97,3 +97,50 @@
   color: #fff;
   cursor: pointer;
 }
+.navbar {
+  flex-wrap: wrap;
+}
+
+.search-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 0;
+}
+
+.search-page h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.search-page form {
+  display: grid;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.search-page button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.search-page [role="alert"] {
+  color: #b91c1c;
+}
+
+.search-results {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.search-results li {
+  padding: 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.search-results h2 {
+  font-weight: 600;
+}

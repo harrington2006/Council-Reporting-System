@@ -1,10 +1,10 @@
 """Unit tests for the CivicLens database layer."""
+
 import sqlite3
 import sys
 
-import pytest
-
 import db
+import pytest
 
 
 @pytest.fixture
@@ -22,14 +22,21 @@ def resident(conn):
 
 @pytest.fixture
 def officer(conn):
-    return db.register(conn, "Oliver", "Grant", "officer@example.com", "pass123",
-                       "council_officer")
+    return db.register(
+        conn, "Oliver", "Grant", "officer@example.com", "pass123", "council_officer"
+    )
 
 
 @pytest.fixture
 def issue(conn, resident):
-    return db.report_issue(conn, resident, "Pothole", "Deep pothole by the bus stop",
-                           "Wivenhoe Road", "CO4 3SQ")
+    return db.report_issue(
+        conn,
+        resident,
+        "Pothole",
+        "Deep pothole by the bus stop",
+        "Wivenhoe Road",
+        "CO4 3SQ",
+    )
 
 
 class TestStory1LogIn:
@@ -55,7 +62,9 @@ class TestStory2ReportIssue:
     """Story 2: issue reporting."""
 
     def test_new_issue_starts_as_reported(self, conn, issue):
-        row = conn.execute("SELECT status FROM issues WHERE issue_id = ?", (issue,)).fetchone()
+        row = conn.execute(
+            "SELECT status FROM issues WHERE issue_id = ?", (issue,)
+        ).fetchone()
         assert row["status"] == "reported"
 
     def test_issue_needs_real_user(self, conn):
@@ -88,7 +97,9 @@ class TestStory5StatusAndTimeline:
 
     def test_officer_can_update_status(self, conn, issue, officer):
         db.update_status(conn, issue, officer, "in_progress")
-        row = conn.execute("SELECT status FROM issues WHERE issue_id = ?", (issue,)).fetchone()
+        row = conn.execute(
+            "SELECT status FROM issues WHERE issue_id = ?", (issue,)
+        ).fetchone()
         assert row["status"] == "in_progress"
 
     def test_resident_cannot_update_status(self, conn, issue, resident):

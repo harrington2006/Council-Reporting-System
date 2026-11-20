@@ -1,5 +1,7 @@
 
-from fastapi import FastAPI, APIRouter, HTTPException
+from fastapi import FastAPI, APIRouter, HTTPException, Depends
+
+import db
 
 app = FastAPI(title="CIVICLENS API")
 
@@ -61,8 +63,8 @@ issue_router = APIRouter(prefix="/api/issues", tags=["Issues"])
 
 
 @issue_router.get("/")
-async def get_issues():
-    raise HTTPException(status_code=501, detail="Not implemented")
+def get_issues(keyword: str = "", conn=Depends(db.get_db)):
+    return db.search_issues(conn, keyword=keyword)
 
 
 @issue_router.post("/")

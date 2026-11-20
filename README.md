@@ -1,6 +1,6 @@
 # CIVICLENS
 
-**CE320 Group 8 — Local Issue Reporting and Discussion Platform**
+## CE320 Group 8 — Local Issue Reporting and Discussion Platform
 
 CIVICLENS is a platform where residents can report local problems, discuss possible solutions and follow each issue through to resolution. It focuses on making community concerns easier to raise, understand, prioritise and track.
 

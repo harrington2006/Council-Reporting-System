@@ -1,0 +1,82 @@
+import { useState } from 'react';
+import { searchReports, type Report } from './searchReports.ts';
+
+export default function SearchPage() {
+  const [keyword, setKeyword] = useState('');
+  const [reports, setReports] = useState<Report[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  async function handleSearch() {
+    const query = keyword.trim();
+    setReports(null);
+    setError('');
+
+    if (!query) {
+      setError('Enter a keyword to search for.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      setReports(await searchReports(query));
+    } catch {
+      setError('Could not search reports. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <section className="search-page" aria-labelledby="search-heading">
+      <h1 id="search-heading">Search reports</h1>
+      <p>Search descriptions to find reports about a local issue.</p>
+      <form
+        role="search"
+        aria-label="Search reports"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void handleSearch();
+        }}
+      >
+        <div className="form-field">
+          <label htmlFor="search-keyword">Keyword</label>
+          <input
+            id="search-keyword"
+            type="search"
+            value={keyword}
+            onChange={(event) => setKeyword(event.target.value)}
+            placeholder="e.g. pothole"
+            required
+            disabled={loading}
+          />
+        </div>
+        <button className="submit-btn" type="submit" disabled={loading}>
+          {loading ? 'Searching…' : 'Search reports'}
+        </button>
+      </form>
+
+      {loading && <p role="status">Searching reports…</p>}
+      {error && <p role="alert">{error}</p>}
+      {reports !== null && (
+        <>
+          <p role="status">
+            {reports.length === 0
+              ? 'No reports found.'
+              : `${reports.length} ${reports.length === 1 ? 'report' : 'reports'} found.`}
+          </p>
+          <ul className="search-results">
+            {reports.map((report) => (
+              <li key={report.issue_id}>
+                <h2>{report.category}</h2>
+                <p>{report.description}</p>
+                <p>{report.street_name}, {report.postcode}</p>
+                <p>Status: {report.status.replaceAll('_', ' ')}</p>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
