@@ -5,11 +5,13 @@ React and TypeScript interface built with Vite and Tailwind CSS. See the [projec
 ## Requirements
 
 - Node.js 24 or later and npm.
-- Python 3.15 or later and uv to run the backend.
+- Python 3.15 or later for the backend.
+
+Python examples below use Windows PowerShell. Run them from the project root.
 
 ## Install frontend dependencies
 
-Run from the `frontend/` folder:
+From the `frontend/` folder:
 
 ```sh
 npm ci
@@ -17,15 +19,39 @@ npm ci
 
 This installs the versions recorded in `package-lock.json`.
 
-## Run locally
+## Install backend dependencies
 
-Start the API in one terminal, from the project root:
+Create a virtual environment, then install the pinned application packages and test tools from `backend/requirements.txt`. `--only-binary=:all:` uses prebuilt packages and fails rather than compiling source packages.
 
-```sh
-uv run --locked --project backend uvicorn main:app --app-dir backend --host 127.0.0.1 --port 8000
+```powershell
+py -3.15 -m venv backend/.venv
+.\backend\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r backend/requirements.txt
 ```
 
-uv installs the backend dependencies using `backend/pyproject.toml` and `backend/uv.lock`.
+### If you already have a virtual environment
+
+Keep it if it uses Python 3.15 or later. Install into that environment using its own Python executable. For example, if it is named `.venv` at the project root:
+
+```powershell
+.\.venv\Scripts\python.exe --version
+.\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r backend/requirements.txt
+```
+
+If your environment is elsewhere, substitute its path. Do not install into the global Python environment. If it uses an older Python version, create a new environment with the setup command above.
+
+Activation is optional because these commands use the environment's Python directly. In VS Code, use **Python: Select Interpreter** and select that same executable.
+
+The current Windows/Python 3.15 setup uses prebuilt packages and does not need C++ Build Tools.
+
+## Run locally
+
+Start the API from the project root:
+
+```powershell
+.\backend\.venv\Scripts\python.exe -m uvicorn main:app --app-dir backend --host 127.0.0.1 --port 8000
+```
+
+If you kept an existing environment, use its Python executable instead.
 
 In a second terminal, from `frontend/`:
 
@@ -37,7 +63,7 @@ Open the URL printed by Vite. Frontend requests use `/api`; the development serv
 
 ## Checks and production build
 
-Run from `frontend/`:
+From `frontend/`:
 
 ```sh
 npm test          # run frontend unit tests
@@ -48,10 +74,12 @@ npm run preview   # preview the production build locally
 
 Production hosting must also route `/api` requests to the backend.
 
-Run the backend tests from the project root:
+Run the backend tests from the project root, using your chosen environment:
 
-```sh
-uv run --locked --project backend --with pytest==9.2.0 python -m pytest -c backend/pytest.ini backend -v
+```powershell
+.\backend\.venv\Scripts\python.exe -m pytest -c backend/pytest.ini backend -v
 ```
 
-The `--with` option supplies pytest for the test run without changing the project's dependency files.
+## Updating backend dependencies
+
+`backend/requirements.txt` is the dependency list for the backend, including test tools. Keep versions pinned and preserve platform markers when updating it. Verify changes in a fresh Python 3.15 environment using the installation command above, then run `python -m pip check` and the backend tests with that environment's Python executable. This checks that the packages work together and can be installed without source compilation.
