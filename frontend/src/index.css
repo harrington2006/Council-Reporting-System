@@ -144,3 +144,166 @@
 .search-results h2 {
   font-weight: 600;
 }
+
+
+
+
+
+.proposal-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 16px;
+}
+
+.proposal-header {
+  width: 100%;
+  max-width: 640px;
+  margin-bottom: 18px;
+}
+
+.proposal-title {
+  margin: 0 0 6px;
+  color: #0f172a;
+  font-size: 1.5rem;
+}
+
+.proposal-subtitle {
+  margin: 0;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.proposal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 640px;
+}
+
+.form-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 20px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background-color: #fff;
+}
+
+.fieldset-legend {
+  padding: 0 6px;
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.form-label,
+.form-checkbox-label {
+  color: #334155;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.form-input,
+.form-select,
+.form-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid #aaa;
+  border-radius: 4px;
+  background-color: #fff;
+  color: #0f172a;
+  font: inherit;
+}
+
+.form-textarea {
+  resize: vertical;
+}
+
+.form-input:focus,
+.form-select:focus,
+.form-textarea:focus,
+.form-file-input:focus {
+  outline: 2px solid #94a3b8;
+  outline-offset: 2px;
+}
+
+.form-file-input {
+  color: #334155;
+  font: inherit;
+}
+
+.form-group-checkbox {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.form-checkbox {
+  margin-top: 3px;
+}
+
+.form-checkbox-label {
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn {
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-secondary {
+  border-color: #cbd5e1;
+  background-color: #f5f5f5;
+  color: #222;
+}
+
+.btn-secondary:hover {
+  background-color: #e2e8f0;
+}
+
+.btn-primary {
+  background-color: #222;
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background-color: #0f172a;
+}
+
+@media (max-width: 480px) {
+  .form-fieldset {
+    padding: 16px;
+  }
+
+  .form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .btn {
+    width: 100%;
+  }
+}

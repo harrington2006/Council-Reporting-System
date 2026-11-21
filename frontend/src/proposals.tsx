@@ -91,16 +91,6 @@ export default function Proposals() {
             </div>
 
             <div className="form-group">
-                <label className="form-label" htmlFor="proposal-budget">Estimated Cost / Scale (Optional)</label>
-                <select className="form-select" id="proposal-budget" name="estimatedCost" defaultValue="unsure">
-                <option value="unsure">Not sure</option>
-                <option value="low">Low cost (under £5,000)</option>
-                <option value="medium">Medium cost (£5,000 – £25,000)</option>
-                <option value="high">Major project (over £25,000)</option>
-                </select>
-            </div>
-
-            <div className="form-group">
                 <label className="form-label" htmlFor="proposal-attachment">Supporting Photos or Documents (Optional)</label>
                 <input
                 className="form-file-input"
