@@ -1,0 +1,1 @@
+export type Role = "resident" | "moderator" | "officer" | "admin";

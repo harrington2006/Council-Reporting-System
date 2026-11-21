@@ -1,7 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "leaflet/dist/leaflet.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -194,23 +193,6 @@
 }
 .post-concern {
   background: var(--post-concern);
-}
-.leaflet-container {
-  z-index: 0;
-  border-radius: 0.625rem;
-  font: inherit;
-}
-.leaflet-popup-content-wrapper,
-.leaflet-popup-tip {
-  background: var(--card);
-  color: var(--foreground);
-}
-.leaflet-control-zoom a {
-  color: #25364a !important;
-}
-.leaflet-marker-icon.civiclens-marker {
-  border: 0;
-  background: transparent;
 }
 @media (prefers-reduced-motion: reduce) {
   html {
