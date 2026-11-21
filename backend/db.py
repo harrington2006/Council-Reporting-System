@@ -63,6 +63,19 @@ CREATE TABLE IF NOT EXISTS status_history (
     seq        INTEGER NOT NULL,
     changed_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
 );
+
+CREATE TABLE IF NOT EXISTS proposals (
+    proposal_id    INTEGER PRIMARY KEY,
+    user_id        INTEGER NOT NULL REFERENCES users(user_id),
+    title          TEXT NOT NULL,
+    category       TEXT NOT NULL,
+    location       TEXT NOT NULL,
+    summary        TEXT NOT NULL,
+    description    TEXT NOT NULL,
+    affected_who   TEXT NOT NULL,
+    file_path      TEXT,
+    created_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
+);
 """
 
 
@@ -224,6 +237,62 @@ def get_timeline(conn, issue_id):
         (issue_id, issue_id),
     )
     return [dict(row) for row in rows]
+
+#Code For Proposal Table
+def save_proposal_file(file, filename):
+    """Save an uploaded proposal file to uploads/ and return the path to store.
+    With FastAPI: save_proposal_file(f.file, f.filename)"""
+    ext = os.path.splitext(filename)[1].lower()
+    if ext not in (".pdf", ".doc", ".docx", ".jpg", ".jpeg", ".png"):
+        raise ValueError("file must be .pdf, .doc, .docx, .jpg, .jpeg or .png")
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
+    name = uuid.uuid4().hex + ext
+    with open(os.path.join(UPLOAD_DIR, name), "wb") as out:
+        shutil.copyfileobj(file, out)
+    return "uploads/" + name
+
+
+# Proposals: create, view, list
+def create_proposal(
+    conn,
+    user_id,
+    title,
+    category,
+    location,
+    summary,
+    description,
+    affected_who,
+    file_path=None,
+):
+    cur = conn.execute(
+        "INSERT INTO proposals (user_id, title, category, location, summary, "
+        "description, affected_who, file_path) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (user_id, title, category, location, summary, description,
+         affected_who, file_path),
+    )
+    conn.commit()
+    return cur.lastrowid
+
+
+def get_proposal(conn, proposal_id):
+    """Returns the proposal as a dict, or None if it doesn't exist."""
+    row = conn.execute(
+        "SELECT * FROM proposals WHERE proposal_id = ?", (proposal_id,)
+    ).fetchone()
+    return dict(row) if row else None
+
+
+def list_proposals(conn, category=None, user_id=None):
+    sql = "SELECT * FROM proposals WHERE 1=1"
+    params = []
+    if category:
+        sql += " AND category = ?"
+        params.append(category)
+    if user_id:
+        sql += " AND user_id = ?"
+        params.append(user_id)
+    sql += " ORDER BY created_at DESC"
+    return [dict(row) for row in conn.execute(sql, params)]
 
 
 if __name__ == "__main__":
