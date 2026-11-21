@@ -38,6 +38,17 @@ def issue(conn, resident):
         "CO4 3SQ",
     )
 
+@pytest.fixture
+def proposal_data():
+    """Valid keyword arguments for create_proposal (minus conn and user_id)."""
+    return dict(
+        title="Zebra crossing",
+        category="Road safety",
+        location="Wivenhoe Road",
+        summary="Add a crossing near the bus stop",
+        description="A crossing would let children cross safely.",
+        affected_who="Residents, school children, bus users",
+    )
 
 class TestStory1LogIn:
     """Story 1: role-based login."""
@@ -111,6 +122,30 @@ class TestStory5StatusAndTimeline:
         db.update_status(conn, issue, officer, "in_progress")
         types = [row["type"] for row in db.get_timeline(conn, issue)]
         assert types == ["status", "evidence", "status"]
+
+class TestProposals:
+    """Proposals: create, retrieve, list and file validation."""
+
+    def test_proposal_can_be_created_and_retrieved(self, conn, resident, proposal_data):
+        pid = db.create_proposal(conn, resident, **proposal_data)
+        saved = db.get_proposal(conn, pid)
+        assert saved["title"] == "Zebra crossing"
+        assert saved["user_id"] == resident
+        assert saved["file_path"] is None
+
+    def test_proposal_needs_real_user(self, conn, proposal_data):
+        with pytest.raises(sqlite3.IntegrityError):
+            db.create_proposal(conn, 999, **proposal_data)
+
+    def test_list_proposals_filters_by_category(self, conn, resident, proposal_data):
+        db.create_proposal(conn, resident, **proposal_data)
+        db.create_proposal(conn, resident, **{**proposal_data, "category": "Parks"})
+        assert len(db.list_proposals(conn)) == 2
+        assert len(db.list_proposals(conn, category="Parks")) == 1
+
+    def test_invalid_file_type_rejected(self):
+        with pytest.raises(ValueError):
+            db.save_proposal_file(None, "virus.exe")
 
 
 if __name__ == "__main__":
