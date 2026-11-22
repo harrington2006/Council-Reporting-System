@@ -1,3 +1,5 @@
+import SearchPage from "../../SearchPage";
+
 export default function IssuesPage() {
-  return null;
+  return <SearchPage />;
 }

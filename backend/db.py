@@ -274,6 +274,20 @@ def create_proposal(
     return cur.lastrowid
 
 
+DEMO_EMAIL = "demo.resident@example.com"
+
+
+def demo_user(conn):
+    """The resident that proposals belong to until login reaches the backend.
+    Created on first use with a random password, so nobody can log in as it."""
+    row = conn.execute(
+        "SELECT user_id FROM users WHERE email = ?", (DEMO_EMAIL,)
+    ).fetchone()
+    if row:
+        return row["user_id"]
+    return register(conn, "Demo", "Resident", DEMO_EMAIL, uuid.uuid4().hex)
+
+
 def get_proposal(conn, proposal_id):
     """Returns the proposal as a dict, or None if it doesn't exist."""
     row = conn.execute(

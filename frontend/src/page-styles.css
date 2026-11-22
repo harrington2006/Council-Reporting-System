@@ -1,0 +1,269 @@
+/* Styles for the report, search and proposal pages.
+   Kept separate from the Tailwind setup in index.css. */
+
+.report-page {
+  display: flex;
+  justify-content: center;
+  padding: 24px 16px;
+}
+
+.report-form {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background-color: #fff;
+}
+
+.report-title {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+  padding: 8px;
+  border-radius: 4px;
+  border: 1px solid #aaa;
+  background-color: #fff;
+}
+
+.form-field textarea {
+  resize: vertical;
+}
+
+.upload-label {
+  display: inline-block;
+  width: fit-content;
+  padding: 8px 14px;
+  border-radius: 4px;
+  border: 1px solid #222;
+  background-color: #f5f5f5;
+  color: #222;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.submit-btn {
+  margin-top: 8px;
+  padding: 10px 16px;
+  border-radius: 4px;
+  border: none;
+  background-color: #222;
+  color: #fff;
+  cursor: pointer;
+}
+
+.search-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 0;
+}
+
+.search-page h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.search-page form {
+  display: grid;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.search-page button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.search-page [role="alert"] {
+  color: #b91c1c;
+}
+
+.search-results {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.search-results li {
+  padding: 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.search-results h2 {
+  font-weight: 600;
+}
+
+.proposal-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 16px;
+}
+
+.proposal-header {
+  width: 100%;
+  max-width: 640px;
+  margin-bottom: 18px;
+}
+
+.proposal-title {
+  margin: 0 0 6px;
+  color: #0f172a;
+  font-size: 1.5rem;
+}
+
+.proposal-subtitle {
+  margin: 0;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.proposal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 640px;
+}
+
+.form-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 20px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background-color: #fff;
+}
+
+.fieldset-legend {
+  padding: 0 6px;
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.form-label,
+.form-checkbox-label {
+  color: #334155;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.form-input,
+.form-select,
+.form-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid #aaa;
+  border-radius: 4px;
+  background-color: #fff;
+  color: #0f172a;
+  font: inherit;
+}
+
+.form-textarea {
+  resize: vertical;
+}
+
+.form-input:focus,
+.form-select:focus,
+.form-textarea:focus,
+.form-file-input:focus {
+  outline: 2px solid #94a3b8;
+  outline-offset: 2px;
+}
+
+.form-file-input {
+  color: #334155;
+  font: inherit;
+}
+
+.form-group-checkbox {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.form-checkbox {
+  margin-top: 3px;
+}
+
+.form-checkbox-label {
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn {
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-secondary {
+  border-color: #cbd5e1;
+  background-color: #f5f5f5;
+  color: #222;
+}
+
+.btn-secondary:hover {
+  background-color: #e2e8f0;
+}
+
+.btn-primary {
+  background-color: #222;
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background-color: #0f172a;
+}
+
+@media (max-width: 480px) {
+  .form-fieldset {
+    padding: 16px;
+  }
+
+  .form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .btn {
+    width: 100%;
+  }
+}

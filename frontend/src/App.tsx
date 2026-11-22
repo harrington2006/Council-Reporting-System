@@ -18,6 +18,7 @@ import IssuesPage from "./pages/issues/issues-page";
 import ModerationPage from "./pages/moderation/moderation-page";
 import NewIssuePage from "./pages/new-issue/new-issue-page";
 import NotFoundPage from "./pages/not-found/not-found-page";
+import Proposals from "./proposals";
 import RulesPage from "./pages/rules/rules-page";
 import SignInPage from "./pages/sign-in/sign-in";
 import SignUpPage from "./pages/sign-up/sign-up";
@@ -39,6 +40,7 @@ export default function App() {
 
           <Route element={<RequireAuth roles={RESIDENT_ONLY} />}>
             <Route path="/issues/new" element={<NewIssuePage />} />
+            <Route path="/proposals" element={<Proposals />} />
           </Route>
           <Route element={<RequireAuth roles={RESIDENT_OR_ADMIN} />}>
             <Route path="/appeals" element={<AppealsPage />} />

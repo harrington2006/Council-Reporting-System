@@ -1,3 +1,5 @@
+import Reporting from "../../ReportPage";
+
 export default function NewIssuePage() {
-  return null;
+  return <Reporting />;
 }
