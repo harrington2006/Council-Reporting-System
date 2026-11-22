@@ -1,5 +1,6 @@
 
 from fastapi import FastAPI, APIRouter, HTTPException, Depends
+from pydantic import BaseModel
 
 import db
 
@@ -179,6 +180,33 @@ async def get_dashboard():
     raise HTTPException(status_code=501, detail="Not implemented")
 
 
+# Proposal routes
+
+proposal_router = APIRouter(prefix="/api/proposals", tags=["Proposals"])
+
+
+class ProposalIn(BaseModel):
+    title: str
+    category: str
+    location: str
+    summary: str
+    description: str
+    affected_who: str
+
+
+@proposal_router.get("/")
+def get_proposals(conn=Depends(db.get_db)):
+    return db.list_proposals(conn)
+
+
+@proposal_router.post("/", status_code=201)
+def create_proposal(proposal: ProposalIn, conn=Depends(db.get_db)):
+    # Swap for the logged-in user once login reaches the backend.
+    user_id = db.demo_user(conn)
+    proposal_id = db.create_proposal(conn, user_id, **proposal.model_dump())
+    return db.get_proposal(conn, proposal_id)
+
+
 # Register all routers
 
 app.include_router(auth_router)
@@ -189,3 +217,4 @@ app.include_router(vote_router)
 app.include_router(moderation_router)
 app.include_router(response_router)
 app.include_router(dashboard_router)
+app.include_router(proposal_router)
