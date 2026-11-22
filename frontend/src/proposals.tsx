@@ -1,4 +1,38 @@
+import { useState, type FormEvent } from "react";
+import { submitProposal } from "./submitProposal";
+
 export default function Proposals() {
+    const [submitting, setSubmitting] = useState(false);
+    const [message, setMessage] = useState("");
+    const [error, setError] = useState("");
+
+    async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const data = new FormData(form);
+        const field = (name: string) => String(data.get(name) ?? "");
+
+        setSubmitting(true);
+        setMessage("");
+        setError("");
+        try {
+            await submitProposal({
+                title: field("title"),
+                category: field("category"),
+                location: field("location"),
+                summary: field("summary"),
+                description: field("description"),
+                affected_who: field("affected_who"),
+            });
+            form.reset();
+            setMessage("Thank you, your proposal has been submitted.");
+        } catch (err) {
+            setError((err as Error).message);
+        } finally {
+            setSubmitting(false);
+        }
+    }
+
     return(
         <section className="proposal-section">
         <header className="proposal-header">
@@ -8,7 +42,7 @@ export default function Proposals() {
             </p>
         </header>
 
-        <form className="proposal-form">
+        <form className="proposal-form" onSubmit={handleSubmit}>
             <fieldset className="form-fieldset">
             <legend className="fieldset-legend">Proposal Overview</legend>
 
@@ -71,7 +105,7 @@ export default function Proposals() {
                 <textarea
                 className="form-textarea"
                 id="proposal-details"
-                name="details"
+                name="description"
                 rows={6}
                 placeholder="Explain what the issue or opportunity is, what changes you are proposing, and how it would work..."
                 required
@@ -83,77 +117,22 @@ export default function Proposals() {
                 <textarea
                 className="form-textarea"
                 id="proposal-benefits"
-                name="benefits"
+                name="affected_who"
                 rows={3}
                 placeholder="Describe how residents, businesses, or visitors will benefit from this proposal"
                 required
                 />
             </div>
-
-            <div className="form-group">
-                <label className="form-label" htmlFor="proposal-attachment">Supporting Photos or Documents (Optional)</label>
-                <input
-                className="form-file-input"
-                type="file"
-                id="proposal-attachment"
-                name="attachment"
-                accept="image/*,.pdf,.doc,.docx"
-                />
-            </div>
             </fieldset>
 
-            <fieldset className="form-fieldset">
-            <legend className="fieldset-legend">Your Details</legend>
-
-            <div className="form-group">
-                <label className="form-label" htmlFor="submitter-name">Full Name</label>
-                <input
-                className="form-input"
-                type="text"
-                id="submitter-name"
-                name="submitterName"
-                required
-                />
-            </div>
-
-            <div className="form-group">
-                <label className="form-label" htmlFor="submitter-email">Email Address</label>
-                <input
-                className="form-input"
-                type="email"
-                id="submitter-email"
-                name="submitterEmail"
-                required
-                />
-            </div>
-
-            <div className="form-group">
-                <label className="form-label" htmlFor="submitter-postcode">Postcode</label>
-                <input
-                className="form-input"
-                type="text"
-                id="submitter-postcode"
-                name="postcode"
-                placeholder="e.g., CO1 1AA"
-                />
-            </div>
-
-            <div className="form-group form-group-checkbox">
-                <input
-                className="form-checkbox"
-                type="checkbox"
-                id="public-display-consent"
-                name="publicConsent"
-                />
-                <label className="form-checkbox-label" htmlFor="public-display-consent">
-                I agree for this proposal (excluding my email and postcode) to be published on the public proposals board.
-                </label>
-            </div>
-            </fieldset>
+            {message && <p role="status">{message}</p>}
+            {error && <p role="alert">{error}</p>}
 
             <div className="form-actions">
-            <button className="btn btn-secondary" type="reset">Clear Form</button>
-            <button className="btn btn-primary" type="submit">Submit Proposal</button>
+            <button className="btn btn-secondary" type="reset" disabled={submitting}>Clear Form</button>
+            <button className="btn btn-primary" type="submit" disabled={submitting}>
+                {submitting ? "Submitting…" : "Submit Proposal"}
+            </button>
             </div>
         </form>
         </section>
