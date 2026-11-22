@@ -20,8 +20,8 @@ import NewIssuePage from "./pages/new-issue/new-issue-page";
 import NotFoundPage from "./pages/not-found/not-found-page";
 import Proposals from "./proposals";
 import RulesPage from "./pages/rules/rules-page";
-import SignInPage from "./pages/sign-in/sign-in";
-import SignUpPage from "./pages/sign-up/sign-up";
+import SignInPage from "./pages/auth-pages/sign-in/sign-in";
+import SignUpPage from "./pages/auth-pages/sign-up/sign-up";
 
 export default function App() {
   return (
@@ -48,7 +48,9 @@ export default function App() {
           <Route element={<RequireAuth roles={MODERATOR_OR_ADMIN} />}>
             <Route path="/moderation" element={<ModerationPage />} />
           </Route>
-          <Route element={<RequireAuth roles={MODERATOR_OR_OFFICER_OR_ADMIN} />}>
+          <Route
+            element={<RequireAuth roles={MODERATOR_OR_OFFICER_OR_ADMIN} />}
+          >
             <Route path="/duplicates" element={<DuplicatesPage />} />
           </Route>
           <Route element={<RequireAuth roles={ADMIN_ONLY} />}>
