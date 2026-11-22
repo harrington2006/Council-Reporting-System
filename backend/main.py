@@ -1,6 +1,8 @@
 
+from typing import Annotated
+
 from fastapi import FastAPI, APIRouter, HTTPException, Depends
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
 
 import db
 
@@ -185,13 +187,17 @@ async def get_dashboard():
 proposal_router = APIRouter(prefix="/api/proposals", tags=["Proposals"])
 
 
+# Text with surrounding spaces removed; must not be blank.
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
 class ProposalIn(BaseModel):
-    title: str
-    category: str
-    location: str
-    summary: str
-    description: str
-    affected_who: str
+    title: Text
+    category: Text
+    location: Text
+    summary: Text
+    description: Text
+    affected_who: Text
 
 
 @proposal_router.get("/")
