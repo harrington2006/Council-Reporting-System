@@ -68,3 +68,11 @@ def test_proposal_without_title_is_rejected(client, conn):
 
     assert response.status_code == 422
     assert db.list_proposals(conn) == []
+
+
+@pytest.mark.parametrize("field", PROPOSAL)
+def test_proposal_with_blank_field_is_rejected(client, conn, field):
+    response = client.post("/api/proposals/", json={**PROPOSAL, field: "   "})
+
+    assert response.status_code == 422
+    assert db.list_proposals(conn) == []
