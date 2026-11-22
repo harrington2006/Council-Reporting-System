@@ -33,7 +33,7 @@ export default function Reporting() {
         </div>
 
         <div className="form-field">
-          <label htmlFor="file-upload" upload-label>Upload Files</label>
+          <label htmlFor="file-upload" className="upload-label">Upload Files</label>
           <input id="file-upload" type="file" multiple />
         </div>
 

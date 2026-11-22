@@ -25,6 +25,9 @@ export default function Navbar() {
       {canSee(user.role, RESIDENT_ONLY) && (
         <NavLink to="/issues/new" className={({ isActive }) => isActive ? "font-semibold underline" : ""}>Report an issue</NavLink>
       )}
+      {canSee(user.role, RESIDENT_ONLY) && (
+        <NavLink to="/proposals" className={({ isActive }) => isActive ? "font-semibold underline" : ""}>Submit a proposal</NavLink>
+      )}
       <NavLink to="/insights" className={({ isActive }) => isActive ? "font-semibold underline" : ""}>Insights</NavLink>
       <NavLink to="/rules" className={({ isActive }) => isActive ? "font-semibold underline" : ""}>Rules</NavLink>
       <NavLink to="/decisions" className={({ isActive }) => isActive ? "font-semibold underline" : ""}>Decisions</NavLink>
