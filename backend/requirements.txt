@@ -26,3 +26,4 @@ truststore==0.10.5 ; sys_platform != 'emscripten'
 typing-extensions==4.16.0
 typing-inspection==0.4.5
 uvicorn==0.54.0
+python-multipart==0.0.20

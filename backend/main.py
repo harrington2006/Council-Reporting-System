@@ -1,14 +1,19 @@
-
 from typing import Annotated
 
 from fastapi import FastAPI, APIRouter, HTTPException, Depends
 from pydantic import BaseModel, StringConstraints
+
+from fastapi import File, Form, UploadFile
+from io import BytesIO
+import os
+
 
 import db
 
 app = FastAPI(title="CIVICLENS API")
 
 # Generic
+
 
 @app.get("/")
 async def root():
@@ -63,6 +68,8 @@ async def update_profile():
 # Issue Routes
 
 issue_router = APIRouter(prefix="/api/issues", tags=["Issues"])
+ISSUE_CATEGORIES = {"pothole", "lighting", "litter", "other"}
+MAX_ISSUE_PHOTO_BYTES = 5 * 1024 * 1024
 
 
 @issue_router.get("/")
@@ -70,9 +77,71 @@ def get_issues(keyword: str = "", conn=Depends(db.get_db)):
     return db.search_issues(conn, keyword=keyword)
 
 
-@issue_router.post("/")
-async def create_issue():
-    raise HTTPException(status_code=501, detail="Not implemented")
+@issue_router.post("/", status_code=201)
+async def create_issue(
+    category: Annotated[str, Form()],
+    street_name: Annotated[str, Form()],
+    postcode: Annotated[str, Form()],
+    description: Annotated[str, Form()],
+    desired_outcome: Annotated[str, Form()],
+    photo: UploadFile | None = File(default=None),
+    conn=Depends(db.get_db),
+):
+    # Temporary, matching the existing proposals route: backend authentication
+    # is not implemented yet, so reports are linked to a shared demo resident.
+    category = category.strip().lower()
+    street_name = street_name.strip()
+    postcode = postcode.strip()
+    description = description.strip()
+    desired_outcome = desired_outcome.strip()
+
+    if category not in ISSUE_CATEGORIES:
+        raise HTTPException(status_code=422, detail="Choose a valid issue category.")
+    if not all((street_name, postcode, description, desired_outcome)):
+        raise HTTPException(status_code=422, detail="Complete all required fields.")
+
+    photo_path = None
+    if photo is not None and photo.filename:
+        extension = os.path.splitext(photo.filename)[1].lower()
+        if extension not in {".jpg", ".jpeg", ".png"}:
+            raise HTTPException(status_code=415, detail="Photo must be a JPG or PNG.")
+        if photo.content_type not in {"image/jpeg", "image/png"}:
+            raise HTTPException(
+                status_code=415, detail="Upload a valid JPG or PNG image."
+            )
+
+        contents = await photo.read(MAX_ISSUE_PHOTO_BYTES + 1)
+        if len(contents) > MAX_ISSUE_PHOTO_BYTES:
+            raise HTTPException(
+                status_code=413, detail="Photo must be 5 MB or smaller."
+            )
+        if not contents:
+            raise HTTPException(status_code=422, detail="The selected photo is empty.")
+        photo_path = db.save_photo(BytesIO(contents), photo.filename)
+
+    try:
+        user_id = db.demo_user(conn)
+        issue_id = db.report_issue(
+            conn,
+            user_id,
+            category,
+            description,
+            street_name,
+            postcode,
+            desired_outcome,
+            photo_path,
+        )
+        row = conn.execute(
+            "SELECT * FROM issues WHERE issue_id = ?", (issue_id,)
+        ).fetchone()
+        return dict(row)
+    except Exception:
+        if photo_path:
+            try:
+                os.remove(os.path.join(db.BASE_DIR, photo_path))
+            except OSError:
+                pass
+        raise
 
 
 @issue_router.get("/{issue_id}")
@@ -92,10 +161,7 @@ async def get_issue_timeline(issue_id: int):
 
 # Discussion routes
 
-discussion_router = APIRouter(
-    prefix="/api/issues",
-    tags=["Discussion"]
-)
+discussion_router = APIRouter(prefix="/api/issues", tags=["Discussion"])
 
 
 @discussion_router.get("/{issue_id}/comments")
@@ -125,10 +191,7 @@ async def remove_vote(issue_id: int):
 
 # Moderation routes
 
-moderation_router = APIRouter(
-    prefix="/api/moderation",
-    tags=["Moderation"]
-)
+moderation_router = APIRouter(prefix="/api/moderation", tags=["Moderation"])
 
 
 @moderation_router.post("/flags")
@@ -153,10 +216,7 @@ async def submit_appeal():
 
 # Council response routes
 
-response_router = APIRouter(
-    prefix="/api/issues",
-    tags=["Council Responses"]
-)
+response_router = APIRouter(prefix="/api/issues", tags=["Council Responses"])
 
 
 @response_router.get("/{issue_id}/responses")
@@ -171,10 +231,7 @@ async def create_response(issue_id: int):
 
 # Dashboard routes
 
-dashboard_router = APIRouter(
-    prefix="/api/dashboard",
-    tags=["Dashboard"]
-)
+dashboard_router = APIRouter(prefix="/api/dashboard", tags=["Dashboard"])
 
 
 @dashboard_router.get("/")
