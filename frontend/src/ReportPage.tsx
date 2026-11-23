@@ -39,6 +39,7 @@ export default function Reporting() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = event.currentTarget;
     setError("");
     setCreatedIssue(null);
     setSubmitting(true);
@@ -72,7 +73,7 @@ export default function Reporting() {
       setDescription("");
       setDesiredOutcome("");
       setPhoto(null);
-      event.currentTarget.reset();
+      form.reset();
     } catch (submitError) {
       setError(
         submitError instanceof Error

@@ -1,0 +1,35 @@
+from contextlib import closing
+
+import db
+from seed_demo import seed_demo
+
+
+def test_demo_seed_preserves_existing_data_and_can_be_rerun(tmp_path):
+    with closing(db.connect(tmp_path / "demo.db")) as conn:
+        resident = db.demo_user(conn)
+        existing_issue = db.report_issue(
+            conn, resident, "other", "Keep this report", "Test Road", "TEST 1AA"
+        )
+        original_proposal = db.create_proposal(
+            conn, resident, "Keep this proposal", "other", "Test Road",
+            "Existing summary", "Existing description", "Existing impact",
+        )
+
+        seed_demo(conn)
+        issues = db.search_issues(conn)
+        proposals = db.list_proposals(conn)
+        pothole = db.search_issues(conn, "demo pothole")[0]
+        posts = db.get_timeline(conn, pothole["issue_id"])
+
+        seed_demo(conn)
+
+        assert db.search_issues(conn) == issues
+        assert db.list_proposals(conn) == proposals
+        assert db.get_timeline(conn, pothole["issue_id"]) == posts
+        assert len(issues) > 2
+        assert len(proposals) > 2
+        assert any(issue["issue_id"] == existing_issue for issue in issues)
+        assert any(proposal["proposal_id"] == original_proposal for proposal in proposals)
+        assert {event["type"] for event in posts} == {
+            "status", "proposal", "question", "evidence", "concern",
+        }
