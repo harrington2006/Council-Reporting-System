@@ -34,22 +34,22 @@ export default function Proposals() {
     }
 
     return(
-        <section className="proposal-section">
-        <header className="proposal-header">
-            <h1 className="proposal-title">Submit a Proposal</h1>
-            <p className="proposal-subtitle">
+        <section className="flex flex-col items-center px-4 py-6">
+        <header className="mb-4.5 w-full max-w-160">
+            <h1 className="mb-1.5 text-2xl text-slate-900">Submit a Proposal</h1>
+            <p className="leading-normal text-slate-500">
             Tell us how to improve the council for your benefit.
             </p>
         </header>
 
-        <form className="proposal-form" onSubmit={handleSubmit}>
-            <fieldset className="form-fieldset">
-            <legend className="fieldset-legend">Proposal Overview</legend>
+        <form className="flex w-full max-w-160 flex-col gap-3.5" onSubmit={handleSubmit}>
+            <fieldset className="flex min-w-0 flex-col gap-3.5 rounded-md border border-neutral-300 bg-white p-4 sm:p-5">
+            <legend className="px-1.5 font-semibold text-slate-900">Proposal Overview</legend>
 
-            <div className="form-group">
-                <label className="form-label" htmlFor="proposal-title">Proposal Title</label>
+            <div className="flex flex-col gap-1">
+                <label className="font-medium text-slate-700" htmlFor="proposal-title">Proposal Title</label>
                 <input
-                className="form-input"
+                className="w-full rounded border border-neutral-400 bg-white p-2 text-slate-900 focus:outline-2 focus:outline-offset-2 focus:outline-slate-400"
                 type="text"
                 id="proposal-title"
                 name="title"
@@ -58,9 +58,15 @@ export default function Proposals() {
                 />
             </div>
 
-            <div className="form-group">
-                <label className="form-label" htmlFor="proposal-category">Category</label>
-                <select className="form-select" id="proposal-category" name="category" defaultValue="" required>
+            <div className="flex flex-col gap-1">
+                <label className="font-medium text-slate-700" htmlFor="proposal-category">Category</label>
+                <select
+                className="w-full rounded border border-neutral-400 bg-white p-2 text-slate-900 focus:outline-2 focus:outline-offset-2 focus:outline-slate-400"
+                id="proposal-category"
+                name="category"
+                defaultValue=""
+                required
+                >
                 <option value="" disabled>Select a category</option>
                 <option value="parks-green-spaces">Parks &amp; Green Spaces</option>
                 <option value="transport-roads">Transport, Roads &amp; Cycling</option>
@@ -72,10 +78,15 @@ export default function Proposals() {
                 </select>
             </div>
 
-            <div className="form-group">
-                <label className="form-label" htmlFor="proposal-location">Location or Area Affected</label>
+            <div className="flex flex-col gap-1">
+                <label
+                className="font-medium text-slate-700"
+                htmlFor="proposal-location"
+                >
+                Location or Area Affected
+                </label>
                 <input
-                className="form-input"
+                className="w-full rounded border border-neutral-400 bg-white p-2 text-slate-900 focus:outline-2 focus:outline-offset-2 focus:outline-slate-400"
                 type="text"
                 id="proposal-location"
                 name="location"
@@ -85,13 +96,13 @@ export default function Proposals() {
             </div>
             </fieldset>
 
-            <fieldset className="form-fieldset">
-            <legend className="fieldset-legend">Details &amp; Community Impact</legend>
+            <fieldset className="flex min-w-0 flex-col gap-3.5 rounded-md border border-neutral-300 bg-white p-4 sm:p-5">
+            <legend className="px-1.5 font-semibold text-slate-900">Details &amp; Community Impact</legend>
 
-            <div className="form-group">
-                <label className="form-label" htmlFor="proposal-summary">Short Summary</label>
+            <div className="flex flex-col gap-1">
+                <label className="font-medium text-slate-700" htmlFor="proposal-summary">Short Summary</label>
                 <textarea
-                className="form-textarea"
+                className="w-full resize-y rounded border border-neutral-400 bg-white p-2 text-slate-900 focus:outline-2 focus:outline-offset-2 focus:outline-slate-400"
                 id="proposal-summary"
                 name="summary"
                 rows={2}
@@ -100,10 +111,10 @@ export default function Proposals() {
                 />
             </div>
 
-            <div className="form-group">
-                <label className="form-label" htmlFor="proposal-details">Detailed Description</label>
+            <div className="flex flex-col gap-1">
+                <label className="font-medium text-slate-700" htmlFor="proposal-details">Detailed Description</label>
                 <textarea
-                className="form-textarea"
+                className="w-full resize-y rounded border border-neutral-400 bg-white p-2 text-slate-900 focus:outline-2 focus:outline-offset-2 focus:outline-slate-400"
                 id="proposal-details"
                 name="description"
                 rows={6}
@@ -112,10 +123,15 @@ export default function Proposals() {
                 />
             </div>
 
-            <div className="form-group">
-                <label className="form-label" htmlFor="proposal-benefits">Who Will Benefit &amp; Expected Impact</label>
+            <div className="flex flex-col gap-1">
+                <label
+                className="font-medium text-slate-700"
+                htmlFor="proposal-benefits"
+                >
+                Who Will Benefit &amp; Expected Impact
+                </label>
                 <textarea
-                className="form-textarea"
+                className="w-full resize-y rounded border border-neutral-400 bg-white p-2 text-slate-900 focus:outline-2 focus:outline-offset-2 focus:outline-slate-400"
                 id="proposal-benefits"
                 name="affected_who"
                 rows={3}
@@ -128,9 +144,19 @@ export default function Proposals() {
             {message && <p role="status">{message}</p>}
             {error && <p role="alert">{error}</p>}
 
-            <div className="form-actions">
-            <button className="btn btn-secondary" type="reset" disabled={submitting}>Clear Form</button>
-            <button className="btn btn-primary" type="submit" disabled={submitting}>
+            <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:flex-wrap sm:justify-end">
+            <button
+            className="w-full cursor-pointer rounded border border-slate-300 bg-neutral-100 px-4 py-2.5 font-medium text-neutral-800 transition-colors hover:bg-slate-200 sm:w-auto"
+            type="reset"
+            disabled={submitting}
+            >
+            Clear Form
+            </button>
+            <button
+            className="w-full cursor-pointer rounded border border-transparent bg-neutral-800 px-4 py-2.5 font-medium text-white transition-colors hover:bg-slate-900 sm:w-auto"
+            type="submit"
+            disabled={submitting}
+            >
                 {submitting ? "Submitting…" : "Submit Proposal"}
             </button>
             </div>

@@ -28,10 +28,11 @@ export default function SearchPage() {
   }
 
   return (
-    <section className="search-page" aria-labelledby="search-heading">
-      <h1 id="search-heading">Search reports</h1>
+    <section className="mx-auto max-w-180 py-6" aria-labelledby="search-heading">
+      <h1 id="search-heading" className="text-2xl font-semibold">Search reports</h1>
       <p>Search descriptions to find reports about a local issue.</p>
       <form
+        className="my-5 grid gap-3"
         role="search"
         aria-label="Search reports"
         onSubmit={(event) => {
@@ -39,9 +40,10 @@ export default function SearchPage() {
           void loadReports(keyword.trim());
         }}
       >
-        <div className="form-field">
+        <div className="flex flex-col gap-1">
           <label htmlFor="search-keyword">Keyword</label>
           <input
+            className="rounded border border-neutral-400 bg-white p-2"
             id="search-keyword"
             type="search"
             value={keyword}
@@ -52,11 +54,15 @@ export default function SearchPage() {
           />
         </div>
         <div className="flex flex-wrap gap-x-3">
-          <button className="submit-btn" type="submit" disabled={loading}>
+          <button
+            className="mt-2 cursor-pointer rounded bg-neutral-800 px-4 py-2.5 text-white disabled:cursor-wait disabled:opacity-65"
+            type="submit"
+            disabled={loading}
+          >
             Search reports
           </button>
           <button
-            className="submit-btn"
+            className="mt-2 cursor-pointer rounded bg-neutral-800 px-4 py-2.5 text-white disabled:cursor-wait disabled:opacity-65"
             type="button"
             disabled={loading}
             onClick={() => {
@@ -70,7 +76,7 @@ export default function SearchPage() {
       </form>
 
       {loading && <p role="status">Loading reports…</p>}
-      {error && <p role="alert">{error}</p>}
+      {error && <p className="text-red-700" role="alert">{error}</p>}
       {reports !== null && (
         <>
           <p role="status">
@@ -78,10 +84,13 @@ export default function SearchPage() {
               ? 'No reports found.'
               : `${reports.length} ${reports.length === 1 ? 'report' : 'reports'} found.`}
           </p>
-          <ul className="search-results">
+          <ul className="grid gap-3">
             {reports.map((report) => (
-              <li key={report.issue_id}>
-                <h2>{report.category}</h2>
+              <li
+                key={report.issue_id}
+                className="rounded-md border border-slate-300 p-4 wrap-anywhere"
+              >
+                <h2 className="font-semibold">{report.category}</h2>
                 <p>{report.description}</p>
                 <p>{report.street_name}, {report.postcode}</p>
                 <p>Status: {report.status.replaceAll('_', ' ')}</p>
