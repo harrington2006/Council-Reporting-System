@@ -10,6 +10,12 @@ export default function InsightsPage() {
   async function loadProposals(query?: string) {
     setProposals(null);
     setError("");
+
+    if (query === "") {
+      setError("Enter a keyword to search for.");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -22,10 +28,11 @@ export default function InsightsPage() {
   }
 
   return (
-    <section className="search-page" aria-labelledby="proposals-heading">
-      <h1 id="proposals-heading">Search proposals</h1>
+    <section className="mx-auto max-w-180 py-6" aria-labelledby="proposals-heading">
+      <h1 id="proposals-heading" className="text-2xl font-semibold">Search proposals</h1>
       <p>Search submitted proposals by title, category, location, or details.</p>
       <form
+        className="my-5 grid gap-3"
         role="search"
         aria-label="Search proposals"
         onSubmit={(event) => {
@@ -33,9 +40,10 @@ export default function InsightsPage() {
           void loadProposals(keyword.trim());
         }}
       >
-        <div className="form-field">
+        <div className="flex flex-col gap-1">
           <label htmlFor="proposal-search-keyword">Keyword</label>
           <input
+            className="rounded border border-neutral-400 bg-white p-2"
             id="proposal-search-keyword"
             type="search"
             value={keyword}
@@ -46,11 +54,15 @@ export default function InsightsPage() {
           />
         </div>
         <div className="flex flex-wrap gap-x-3">
-          <button className="submit-btn" type="submit" disabled={loading}>
+          <button
+            className="mt-2 cursor-pointer rounded bg-neutral-800 px-4 py-2.5 text-white disabled:cursor-wait disabled:opacity-65"
+            type="submit"
+            disabled={loading}
+          >
             Search proposals
           </button>
           <button
-            className="submit-btn"
+            className="mt-2 cursor-pointer rounded bg-neutral-800 px-4 py-2.5 text-white disabled:cursor-wait disabled:opacity-65"
             type="button"
             disabled={loading}
             onClick={() => {
@@ -64,7 +76,7 @@ export default function InsightsPage() {
       </form>
 
       {loading && <p role="status">Loading proposals…</p>}
-      {error && <p role="alert">{error}</p>}
+      {error && <p className="text-red-700" role="alert">{error}</p>}
       {proposals !== null && (
         <>
           <p role="status">
@@ -72,10 +84,13 @@ export default function InsightsPage() {
               ? "No proposals found."
               : `${proposals.length} ${proposals.length === 1 ? "proposal" : "proposals"} found.`}
           </p>
-          <ul className="search-results">
+          <ul className="grid gap-3">
             {proposals.map((proposal) => (
-              <li key={proposal.proposal_id}>
-                <h2>{proposal.title}</h2>
+              <li
+                key={proposal.proposal_id}
+                className="rounded-md border border-slate-300 p-4 wrap-anywhere"
+              >
+                <h2 className="font-semibold">{proposal.title}</h2>
                 <p>Category: {proposal.category.replaceAll("-", " ")}</p>
                 <p>Location: {proposal.location}</p>
                 <p>{proposal.summary}</p>
