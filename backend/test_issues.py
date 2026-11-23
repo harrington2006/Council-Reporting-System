@@ -66,3 +66,33 @@ def test_invalid_category_is_rejected(client, conn):
     response = client.post("/api/issues/", data=payload(category="made-up"))
     assert response.status_code == 422
     assert conn.execute("SELECT count(*) FROM issues").fetchone()[0] == 0
+
+
+def test_issues_can_be_filtered_by_category_and_status(client, conn):
+    first = client.post("/api/issues/", data=payload(category="pothole")).json()
+    second = client.post(
+        "/api/issues/",
+        data=payload(category="litter", description="Loose rubbish by the park."),
+    ).json()
+    officer_id = db.register(
+        conn,
+        "Demo",
+        "Officer",
+        "demo.officer@example.com",
+        "unused",
+        "council_officer",
+    )
+    db.update_status(conn, second["issue_id"], officer_id, "in_progress")
+
+    potholes = client.get("/api/issues/", params={"category": "pothole"})
+    in_progress = client.get("/api/issues/", params={"status": "in_progress"})
+
+    assert potholes.status_code == 200
+    assert [issue["issue_id"] for issue in potholes.json()] == [first["issue_id"]]
+    assert in_progress.status_code == 200
+    assert [issue["issue_id"] for issue in in_progress.json()] == [second["issue_id"]]
+
+
+def test_invalid_issue_filter_is_rejected(client):
+    assert client.get("/api/issues/", params={"category": "made-up"}).status_code == 422
+    assert client.get("/api/issues/", params={"status": "made-up"}).status_code == 422

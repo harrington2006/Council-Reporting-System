@@ -76,8 +76,26 @@ MAX_ISSUE_PHOTO_BYTES = 5 * 1024 * 1024
 
 
 @issue_router.get("/")
-def get_issues(keyword: str = "", conn=Depends(db.get_db)):
-    return db.search_issues(conn, keyword=keyword)
+def get_issues(
+    keyword: str = "",
+    category: str | None = None,
+    status: str | None = None,
+    conn=Depends(db.get_db),
+):
+    if category is not None:
+        category = category.strip().lower()
+        if category not in ISSUE_CATEGORIES:
+            raise HTTPException(status_code=422, detail="Choose a valid issue category.")
+    if status is not None:
+        status = status.strip().lower()
+        if status not in {"reported", "acknowledged", "in_progress", "resolved", "closed"}:
+            raise HTTPException(status_code=422, detail="Choose a valid issue status.")
+    return db.search_issues(
+        conn,
+        keyword=keyword,
+        category=category,
+        status=status,
+    )
 
 
 @issue_router.post("/", status_code=201)
