@@ -61,6 +61,40 @@ def test_list_returns_submitted_proposals(client):
     assert [p["title"] for p in response.json()] == ["Zebra crossing"]
 
 
+@pytest.mark.parametrize(
+    "keyword",
+    ["zebra", "transport-roads", "Wivenhoe", "school children"],
+)
+def test_list_filters_proposals_across_fields(client, keyword):
+    client.post("/api/proposals/", json=PROPOSAL)
+    client.post(
+        "/api/proposals/",
+        json={
+            **PROPOSAL,
+            "title": "Community garden",
+            "category": "parks-green-spaces",
+            "location": "Castle Park",
+            "summary": "Build a garden for the neighborhood",
+            "description": "Create a community garden in the park.",
+            "affected_who": "Local gardeners",
+        },
+    )
+
+    response = client.get("/api/proposals/", params={"keyword": keyword})
+
+    assert response.status_code == 200
+    assert [proposal["title"] for proposal in response.json()] == ["Zebra crossing"]
+
+
+def test_list_returns_no_proposals_when_keyword_does_not_match(client):
+    client.post("/api/proposals/", json=PROPOSAL)
+
+    response = client.get("/api/proposals/", params={"keyword": "library"})
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
 def test_proposal_without_title_is_rejected(client, conn):
     response = client.post(
         "/api/proposals/", json={k: v for k, v in PROPOSAL.items() if k != "title"}

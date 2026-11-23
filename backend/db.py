@@ -296,7 +296,7 @@ def get_proposal(conn, proposal_id):
     return dict(row) if row else None
 
 
-def list_proposals(conn, category=None, user_id=None):
+def list_proposals(conn, category=None, user_id=None, keyword=None):
     sql = "SELECT * FROM proposals WHERE 1=1"
     params = []
     if category:
@@ -305,6 +305,13 @@ def list_proposals(conn, category=None, user_id=None):
     if user_id:
         sql += " AND user_id = ?"
         params.append(user_id)
+    if keyword and keyword.strip():
+        search = f"%{keyword.strip()}%"
+        sql += (
+            " AND (title LIKE ? OR category LIKE ? OR location LIKE ? "
+            "OR summary LIKE ? OR description LIKE ? OR affected_who LIKE ?)"
+        )
+        params.extend([search] * 6)
     sql += " ORDER BY created_at DESC"
     return [dict(row) for row in conn.execute(sql, params)]
 

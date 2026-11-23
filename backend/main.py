@@ -279,8 +279,8 @@ class ProposalIn(BaseModel):
 
 
 @proposal_router.get("/")
-def get_proposals(conn=Depends(db.get_db)):
-    return db.list_proposals(conn)
+def get_proposals(keyword: str = "", conn=Depends(db.get_db)):
+    return db.list_proposals(conn, keyword=keyword)
 
 
 @proposal_router.post("/", status_code=201)
