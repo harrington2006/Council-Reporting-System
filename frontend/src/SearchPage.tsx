@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { searchReports, type Report } from './searchReports.ts';
 
 export default function SearchPage() {
@@ -72,6 +73,9 @@ export default function SearchPage() {
                 <p>{report.description}</p>
                 <p>{report.street_name}, {report.postcode}</p>
                 <p>Status: {report.status.replaceAll('_', ' ')}</p>
+                <Link className="underline" to={`/issues/${report.issue_id}`}>
+                  Open discussion for issue #{report.issue_id}
+                </Link>
               </li>
             ))}
           </ul>
