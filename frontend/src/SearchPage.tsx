@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { searchReports, type Report } from './searchReports.ts';
 
 export default function SearchPage() {
@@ -7,12 +8,11 @@ export default function SearchPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  async function handleSearch() {
-    const query = keyword.trim();
+  async function loadReports(query?: string) {
     setReports(null);
     setError('');
 
-    if (!query) {
+    if (query === '') {
       setError('Enter a keyword to search for.');
       return;
     }
@@ -36,7 +36,7 @@ export default function SearchPage() {
         aria-label="Search reports"
         onSubmit={(event) => {
           event.preventDefault();
-          void handleSearch();
+          void loadReports(keyword.trim());
         }}
       >
         <div className="form-field">
@@ -51,12 +51,25 @@ export default function SearchPage() {
             disabled={loading}
           />
         </div>
-        <button className="submit-btn" type="submit" disabled={loading}>
-          {loading ? 'Searching…' : 'Search reports'}
-        </button>
+        <div className="flex flex-wrap gap-x-3">
+          <button className="submit-btn" type="submit" disabled={loading}>
+            Search reports
+          </button>
+          <button
+            className="submit-btn"
+            type="button"
+            disabled={loading}
+            onClick={() => {
+              setKeyword('');
+              void loadReports();
+            }}
+          >
+            Show all issues
+          </button>
+        </div>
       </form>
 
-      {loading && <p role="status">Searching reports…</p>}
+      {loading && <p role="status">Loading reports…</p>}
       {error && <p role="alert">{error}</p>}
       {reports !== null && (
         <>
@@ -72,6 +85,9 @@ export default function SearchPage() {
                 <p>{report.description}</p>
                 <p>{report.street_name}, {report.postcode}</p>
                 <p>Status: {report.status.replaceAll('_', ' ')}</p>
+                <Link className="underline" to={`/issues/${report.issue_id}`}>
+                  Open discussion for issue #{report.issue_id}
+                </Link>
               </li>
             ))}
           </ul>

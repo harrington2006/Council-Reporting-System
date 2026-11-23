@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, APIRouter, HTTPException, Depends
 from pydantic import BaseModel, StringConstraints
@@ -11,6 +11,9 @@ import os
 import db
 
 app = FastAPI(title="CIVICLENS API")
+
+# Text with surrounding spaces removed; must not be blank.
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 # Generic
 
@@ -164,14 +167,36 @@ async def get_issue_timeline(issue_id: int):
 discussion_router = APIRouter(prefix="/api/issues", tags=["Discussion"])
 
 
+class DiscussionPostIn(BaseModel):
+    post_type: Literal["proposal", "question", "evidence", "concern"]
+    text: Text
+
+
+def require_discussion_issue(conn, issue_id: int):
+    issue = conn.execute(
+        "SELECT 1 FROM issues WHERE issue_id = ?", (issue_id,)
+    ).fetchone()
+    if issue is None:
+        raise HTTPException(status_code=404, detail="Issue not found.")
+
+
 @discussion_router.get("/{issue_id}/comments")
-async def get_comments(issue_id: int):
-    raise HTTPException(status_code=501, detail="Not implemented")
+def get_comments(issue_id: int, conn=Depends(db.get_db)):
+    require_discussion_issue(conn, issue_id)
+    posts = conn.execute(
+        "SELECT post_id, post_type, text FROM posts WHERE issue_id = ? ORDER BY seq",
+        (issue_id,),
+    )
+    return [dict(post) for post in posts]
 
 
-@discussion_router.post("/{issue_id}/comments")
-async def create_comment(issue_id: int):
-    raise HTTPException(status_code=501, detail="Not implemented")
+@discussion_router.post("/{issue_id}/comments", status_code=201)
+def create_comment(issue_id: int, post: DiscussionPostIn, conn=Depends(db.get_db)):
+    require_discussion_issue(conn, issue_id)
+    # Match report and proposal creation until backend authentication exists.
+    user_id = db.demo_user(conn)
+    post_id = db.add_post(conn, issue_id, user_id, post.post_type, post.text)
+    return {"post_id": post_id, **post.model_dump()}
 
 
 # Voting routes
@@ -242,10 +267,6 @@ async def get_dashboard():
 # Proposal routes
 
 proposal_router = APIRouter(prefix="/api/proposals", tags=["Proposals"])
-
-
-# Text with surrounding spaces removed; must not be blank.
-Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
 class ProposalIn(BaseModel):

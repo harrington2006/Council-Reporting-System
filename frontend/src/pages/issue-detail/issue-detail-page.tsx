@@ -1,3 +1,128 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useParams } from "react-router";
+import { useAuth } from "../../auth/useAuth";
+
+const postTypes = ["proposal", "question", "evidence", "concern"] as const;
+
+type DiscussionPost = {
+  post_id: number;
+  post_type: (typeof postTypes)[number];
+  text: string;
+};
+
 export default function IssueDetailPage() {
-  return null;
+  const { issueId } = useParams();
+  if (!issueId || !/^[1-9]\d*$/.test(issueId)) {
+    return <p role="alert">Issue not found.</p>;
+  }
+  return <IssueDiscussion key={issueId} issueId={issueId} />;
+}
+
+function IssueDiscussion({ issueId }: { issueId: string }) {
+  const { user } = useAuth();
+  const [posts, setPosts] = useState<DiscussionPost[] | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [text, setText] = useState("");
+  const url = `/api/issues/${issueId}/comments`;
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadDiscussion() {
+      try {
+        const response = await fetch(url, { signal: controller.signal });
+        if (response.status === 404) {
+          setLoadError("Issue not found.");
+          return;
+        }
+        if (!response.ok) throw new Error("Could not load discussion.");
+        setPosts(await response.json());
+      } catch {
+        if (!controller.signal.aborted) {
+          setLoadError("Could not load the discussion. Reload to try again.");
+        }
+      }
+    }
+
+    void loadDiscussion();
+    return () => controller.abort();
+  }, [url]);
+
+  async function addPost(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (posts === null || submitting || !text.trim()) return;
+
+    const form = new FormData(event.currentTarget);
+    setSubmitting(true);
+    setSubmitError("");
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ post_type: form.get("post_type"), text: text.trim() }),
+      });
+      if (!response.ok) throw new Error("Could not add post.");
+      const post: DiscussionPost = await response.json();
+      setPosts([...posts, post]);
+      setText("");
+    } catch {
+      setSubmitError("Could not add the post. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <section className="mx-auto max-w-2xl space-y-5 px-4 py-6">
+      <Link to="/issues" className="underline">Back to issues</Link>
+      <h1 className="text-2xl font-semibold">Discussion for issue #{issueId}</h1>
+      {loadError && <p role="alert">{loadError}</p>}
+      {posts === null && !loadError && <p role="status">Loading discussion…</p>}
+      {posts?.length === 0 && <p>No posts yet.</p>}
+      {posts && posts.length > 0 && (
+        <ul aria-label="Discussion posts" className="space-y-3">
+          {posts.map((post) => (
+            <li key={post.post_id} className="rounded-md border p-3">
+              <h2 className="font-semibold capitalize">{post.post_type}</h2>
+              <p className="whitespace-pre-wrap wrap-break-word">{post.text}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {posts !== null && user?.role === "resident" && (
+        <form onSubmit={addPost} className="space-y-3">
+          <div className="space-y-1">
+            <label htmlFor="post-type" className="block">Post type</label>
+            <select id="post-type" name="post_type" className="rounded-md border p-2" disabled={submitting}>
+              {postTypes.map((type) => (
+                <option key={type} value={type}>{type[0].toUpperCase() + type.slice(1)}</option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="post-text" className="block">Message</label>
+            <textarea
+              id="post-text"
+              rows={4}
+              required
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              disabled={submitting}
+              className="w-full rounded-md border p-2"
+            />
+          </div>
+          {submitError && <p role="alert">{submitError}</p>}
+          <button
+            type="submit"
+            disabled={submitting || !text.trim()}
+            className="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50"
+          >
+            {submitting ? "Posting…" : "Add post"}
+          </button>
+        </form>
+      )}
+    </section>
+  );
 }
