@@ -7,9 +7,9 @@ export type Report = {
   status: string;
 };
 
-export async function searchReports(keyword: string): Promise<Report[]> {
-  const query = new URLSearchParams({ keyword });
-  const response = await fetch(`/api/issues/?${query}`);
+export async function searchReports(keyword?: string): Promise<Report[]> {
+  const query = keyword === undefined ? '' : `?${new URLSearchParams({ keyword })}`;
+  const response = await fetch(`/api/issues/${query}`);
 
   if (!response.ok) {
     throw new Error('Could not search reports. Please try again.');

@@ -21,6 +21,16 @@ test('search returns an empty list when no reports match', async () => {
   assert.deepEqual(await searchReports('graffiti'), []);
 });
 
+test('omitting the keyword requests all reports without a filter', async () => {
+  const reports = [{ issue_id: 1 }, { issue_id: 2 }];
+  const request = mock.method(globalThis, 'fetch', async () =>
+    new Response(JSON.stringify(reports)),
+  );
+
+  assert.deepEqual(await searchReports(), reports);
+  assert.equal(request.mock.calls[0].arguments[0], '/api/issues/');
+});
+
 test('search reports an unsuccessful API response as an error', async () => {
   mock.method(globalThis, 'fetch', async () => new Response('', { status: 500 }));
 
