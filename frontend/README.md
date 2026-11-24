@@ -2,6 +2,26 @@
 
 React and TypeScript interface built with Vite and Tailwind CSS. See the [project README](../README.md) for the application overview.
 
+## Folder conventions
+
+| Folder | Purpose |
+| --- | --- |
+| `src/lib/constants/` | Domain labels and option lists, re-exported from `index.ts` |
+| `src/lib/validations/` | Zod schemas and inferred types |
+| `src/lib/data/` | Read-only GET functions and response types |
+| `src/actions/` | POST, PUT, PATCH, and DELETE mutations |
+| `src/lib/` | Formatting, utilities, and small pure helpers |
+| `src/hooks/` | Hooks shared by multiple pages or the layout |
+| `src/components/` | Components shared by multiple pages; `ui/` contains shadcn components |
+| `src/layout/` | Application shell and navbar |
+| `src/auth/` | Authentication provider, context, guard, and hook |
+| `src/pages/<route>/` | Route page and code used only by that page |
+| `src/types.ts` | Shared types |
+
+Components, hooks, and helpers are promoted to shared folders only when a
+second page needs them. Dependencies flow one way: pages -> components/hooks/lib/actions;
+components, hooks, and lib never import from pages. All file names use kebab-case.
+
 ## Requirements
 
 - Node.js 24 or later and npm.
