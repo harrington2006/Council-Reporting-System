@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { searchProposals, type Proposal } from "../../searchProposals";
+import { searchProposals, type Proposal } from "@/lib/data/proposals";
 
 export default function InsightsPage() {
   const [keyword, setKeyword] = useState("");

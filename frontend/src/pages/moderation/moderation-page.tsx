@@ -1,4 +1,4 @@
-import DecisionHistory from "../../components/DecisionHistory";
+import DecisionHistory from "@/components/decision-history";
 
 export default function ModerationPage() {
   return (
