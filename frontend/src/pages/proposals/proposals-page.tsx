@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { submitProposal } from "./submitProposal";
+import { submitProposal } from "@/actions/proposals";
 
-export default function Proposals() {
+export default function ProposalsPage() {
     const [submitting, setSubmitting] = useState(false);
     const [message, setMessage] = useState("");
     const [error, setError] = useState("");

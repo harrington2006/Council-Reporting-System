@@ -8,8 +8,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { STATUS_LABELS } from "../lib/issue-labels";
-import type { IssueStatus } from "../types";
+import { STATUS_LABELS } from "@/lib/constants/issues";
+import type { IssueStatus } from "@/types";
 
 type Style = {
   icon: LucideIcon;
