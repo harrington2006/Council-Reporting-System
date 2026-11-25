@@ -3,10 +3,10 @@ import { Link } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import type { IssueSummary } from "../../api/issues";
-import StatusBadge from "../../components/status-badge";
-import { formatDate } from "../../lib/format";
-import { CATEGORY_LABELS } from "../../lib/issue-labels";
+import type { IssueSummary } from "@/lib/data/issues";
+import StatusBadge from "@/components/status-badge";
+import { formatDate } from "@/lib/format";
+import { CATEGORY_LABELS } from "@/lib/constants/issues";
 
 export default function IssueCard({ issue }: { issue: IssueSummary }) {
   const href = `/issues/${issue.issue_id}`;

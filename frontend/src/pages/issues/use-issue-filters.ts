@@ -1,6 +1,6 @@
 import { useSearchParams } from "react-router";
-import { CATEGORY_LABELS, STATUS_LABELS } from "../../lib/issue-labels";
-import type { IssueCategory, IssueStatus } from "../../types";
+import { CATEGORY_LABELS, STATUS_LABELS } from "@/lib/constants/issues";
+import type { IssueCategory, IssueStatus } from "@/types";
 import type { IssueFilterValues } from "./apply-issue-filters";
 
 const isCategory = (value: string | null): value is IssueCategory =>

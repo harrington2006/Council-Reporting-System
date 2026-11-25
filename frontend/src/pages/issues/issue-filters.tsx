@@ -1,22 +1,12 @@
 import { ArrowDownUp, Search } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { CATEGORY_LABELS, STATUS_LABELS } from "../../lib/issue-labels";
+import {
+  CATEGORY_OPTIONS,
+  SORT_OPTIONS,
+  STATUS_OPTIONS,
+} from "@/lib/constants/issues";
 import type { IssueFilterValues } from "./apply-issue-filters";
-
-type Option = { value: string; label: string };
-
-const toOptions = (labels: Record<string, string>, allLabel: string): Option[] => [
-  { value: "all", label: allLabel },
-  ...Object.entries(labels).map(([value, label]) => ({ value, label })),
-];
-
-const CATEGORY_OPTIONS = toOptions(CATEGORY_LABELS, "All categories");
-const STATUS_OPTIONS = toOptions(STATUS_LABELS, "All statuses");
-const SORT_OPTIONS: Option[] = [
-  { value: "newest", label: "Newest first" },
-  { value: "oldest", label: "Oldest first" },
-];
 
 type IssueFiltersProps = {
   filters: IssueFilterValues;
@@ -46,6 +36,7 @@ export default function IssueFilters({ filters, onChange }: IssueFiltersProps) {
             onChange({ category: event.target.value as IssueFilterValues["category"] })
           }
         >
+          <option value="all">All categories</option>
           {CATEGORY_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>{option.label}</option>
           ))}
@@ -58,6 +49,7 @@ export default function IssueFilters({ filters, onChange }: IssueFiltersProps) {
             onChange({ status: event.target.value as IssueFilterValues["status"] })
           }
         >
+          <option value="all">All statuses</option>
           {STATUS_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>{option.label}</option>
           ))}

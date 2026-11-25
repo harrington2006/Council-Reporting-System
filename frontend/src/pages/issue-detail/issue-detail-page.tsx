@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
-import { useAuth } from "../../auth/useAuth";
+import { useAuth } from "@/auth/use-auth";
 
 const postTypes = ["proposal", "question", "evidence", "concern"] as const;
 

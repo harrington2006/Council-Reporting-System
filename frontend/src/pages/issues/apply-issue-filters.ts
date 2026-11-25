@@ -1,5 +1,5 @@
-import type { IssueSummary } from "../../api/issues";
-import type { IssueCategory, IssueStatus } from "../../types";
+import type { IssueSummary } from "@/lib/data/issues";
+import type { IssueCategory, IssueStatus } from "@/types";
 
 export type IssueFilterValues = {
   keyword: string;
