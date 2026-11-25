@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { AuthContext, STORAGE_KEY, type AuthUser } from "./authContext";
+import { AuthContext, STORAGE_KEY, type AuthUser } from "./auth-context";
 
 // Runs once on first render. Bad stored data means "logged out", not a crash.
 function readStoredUser(): AuthUser | null {

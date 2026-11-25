@@ -1,7 +1,7 @@
 import { Navigate, Outlet, useLocation } from "react-router";
-import type { Role } from "../types";
-import ForbiddenPage from "../pages/forbidden/forbidden-page";
-import { useAuth } from "./useAuth";
+import type { Role } from "@/types";
+import ForbiddenPage from "@/pages/forbidden/forbidden-page";
+import { useAuth } from "@/auth/use-auth";
 
 export default function RequireAuth({ roles }: { roles?: readonly Role[] }) {
   const { user } = useAuth();

@@ -1,5 +1,5 @@
 import { createContext } from "react";
-import type { Role } from "../types";
+import type { Role } from "@/types";
 
 export type AuthUser = { name: string; role: Role };
 
