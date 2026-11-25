@@ -1,19 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useAuth } from "@/auth/useAuth";
-import AuthShell from "../auth-shell";
-
-const schema = z.object({
-  name: z.string().trim().min(2, "Enter your full name."),
-  email: z.string().trim().email("Enter a valid email address."),
-  password: z.string().min(8, "Use at least 8 characters."),
-});
-type FormValues = z.infer<typeof schema>;
+import { useAuth } from "@/auth/use-auth";
+import { signUpSchema, type SignUpFormValues } from "@/lib/validations/auth";
+import AuthShell from "@/pages/auth-pages/auth-shell";
 
 export default function SignUpPage() {
   const { login } = useAuth();
@@ -22,11 +15,11 @@ export default function SignUpPage() {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<FormValues>({ resolver: zodResolver(schema) });
+  } = useForm<SignUpFormValues>({ resolver: zodResolver(signUpSchema) });
 
   // Demo stand-in: email and password are validated but not sent anywhere yet.
   // Self-registered users are always residents.
-  const onSubmit = ({ name }: FormValues) => {
+  const onSubmit = ({ name }: SignUpFormValues) => {
     login({ name, role: "resident" });
     navigate("/issues", { replace: true });
   };

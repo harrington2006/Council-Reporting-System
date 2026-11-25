@@ -19,7 +19,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import {
   ADMIN_ONLY,
   MODERATOR_OR_ADMIN,
@@ -27,9 +27,10 @@ import {
   RESIDENT_OR_ADMIN,
   RESIDENT_ONLY,
   ALL_ROLES,
-} from "./auth/roleAccess";
-import { useAuth } from "./auth/useAuth";
-import type { Role } from "./types";
+} from "@/lib/constants/roles";
+import { ROLE_LABELS } from "@/lib/constants/roles";
+import { useAuth } from "@/auth/use-auth";
+import type { Role } from "@/types";
 
 type NavItem = {
   path: string;
@@ -59,13 +60,6 @@ const NAV_ITEMS: NavItem[] = [
   },
   { path: "/admin/users", label: "Admin", roles: ADMIN_ONLY },
 ];
-
-const ROLE_LABELS: Record<Role, string> = {
-  resident: "Resident",
-  moderator: "Moderator",
-  officer: "Council officer",
-  admin: "Administrator",
-};
 
 // isActive handles the logic for determining if a navigation link is active. if active, it'll add css styles.
 function isActive(path: string, pathname: string) {

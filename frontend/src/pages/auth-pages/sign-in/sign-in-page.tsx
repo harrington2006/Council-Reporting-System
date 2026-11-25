@@ -8,13 +8,13 @@ import {
 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate } from "react-router";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import AuthShell from "../auth-shell";
-import { useAuth } from "@/auth/useAuth";
-import type { AuthUser } from "@/auth/authContext";
+import { signInSchema, type SignInFormValues } from "@/lib/validations/auth";
+import AuthShell from "@/pages/auth-pages/auth-shell";
+import { useAuth } from "@/auth/use-auth";
+import type { AuthUser } from "@/auth/auth-context";
 
 type DemoUser = AuthUser & { label: string; email: string; icon: LucideIcon };
 
@@ -50,12 +50,6 @@ const DEMO_USERS: DemoUser[] = [
   },
 ];
 
-const schema = z.object({
-  email: z.email("Enter a valid email address."),
-  password: z.string().min(1, "Enter your password."),
-});
-type FormValues = z.infer<typeof schema>;
-
 export default function SignInPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -66,7 +60,7 @@ export default function SignInPage() {
     handleSubmit,
     setError,
     formState: { errors },
-  } = useForm<FormValues>({ resolver: zodResolver(schema) });
+  } = useForm<SignInFormValues>({ resolver: zodResolver(signInSchema) });
 
   // RequireAuth sends the page the user tried to open;
   const from = location.state?.from?.pathname ?? "/issues";
@@ -78,7 +72,7 @@ export default function SignInPage() {
   };
 
   //TODO: Replace with a FastAPI call when real login exists.
-  const onSubmit = ({ email }: FormValues) => {
+  const onSubmit = ({ email }: SignInFormValues) => {
     const match = DEMO_USERS.find((user) => user.email === email.toLowerCase());
     if (!match) {
       setError("email", {
