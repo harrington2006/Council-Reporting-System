@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, mock, test } from "node:test";
-import { searchProposals } from "../src/searchProposals.ts";
+import { searchProposals } from "../src/lib/data/proposals.ts";
 
 afterEach(() => mock.restoreAll());
 

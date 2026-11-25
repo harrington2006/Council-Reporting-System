@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { IssueSummary } from "../../api/issues";
-import { applyIssueFilters, type IssueFilterValues } from "./apply-issue-filters";
+import type { IssueSummary } from "@/lib/data/issues";
+import {
+  applyIssueFilters,
+  type IssueFilterValues,
+} from "../src/pages/issues/apply-issue-filters";
 
 const issue = (id: number, overrides: Partial<IssueSummary> = {}): IssueSummary => ({
   issue_id: id,
