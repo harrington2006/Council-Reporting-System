@@ -6,7 +6,7 @@ import {
   SORT_OPTIONS,
   STATUS_OPTIONS,
 } from "@/lib/constants/issues";
-import type { IssueFilterValues } from "./apply-issue-filters";
+import type { IssueFilterValues } from "./helpers/apply-issue-filters";
 
 type IssueFiltersProps = {
   filters: IssueFilterValues;
@@ -33,12 +33,16 @@ export default function IssueFilters({ filters, onChange }: IssueFiltersProps) {
           className="h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm"
           value={filters.category}
           onChange={(event) =>
-            onChange({ category: event.target.value as IssueFilterValues["category"] })
+            onChange({
+              category: event.target.value as IssueFilterValues["category"],
+            })
           }
         >
           <option value="all">All categories</option>
           {CATEGORY_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>{option.label}</option>
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
           ))}
         </select>
         <select
@@ -46,12 +50,16 @@ export default function IssueFilters({ filters, onChange }: IssueFiltersProps) {
           className="h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm"
           value={filters.status}
           onChange={(event) =>
-            onChange({ status: event.target.value as IssueFilterValues["status"] })
+            onChange({
+              status: event.target.value as IssueFilterValues["status"],
+            })
           }
         >
           <option value="all">All statuses</option>
           {STATUS_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>{option.label}</option>
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
           ))}
         </select>
         <label className="relative">
@@ -61,11 +69,15 @@ export default function IssueFilters({ filters, onChange }: IssueFiltersProps) {
             className="h-8 w-full rounded-lg border border-input bg-background pl-8 pr-2.5 text-sm"
             value={filters.sort}
             onChange={(event) =>
-              onChange({ sort: event.target.value as IssueFilterValues["sort"] })
+              onChange({
+                sort: event.target.value as IssueFilterValues["sort"],
+              })
             }
           >
             {SORT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
             ))}
           </select>
         </label>

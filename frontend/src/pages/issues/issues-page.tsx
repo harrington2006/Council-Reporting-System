@@ -4,15 +4,17 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { RESIDENT_ONLY } from "@/lib/constants/roles";
 import { useAuth } from "@/auth/use-auth";
-import { applyIssueFilters } from "./apply-issue-filters";
+
 import IssueCard from "./issue-card";
 import IssueFilters from "./issue-filters";
-import { useIssueFilters } from "./use-issue-filters";
-import { useIssues } from "./use-issues";
+import { useIssueFilters } from "./helpers/use-issue-filters";
+import { useIssues } from "./helpers/use-issues";
+import { applyIssueFilters } from "./helpers/apply-issue-filters";
 
 export default function IssuesPage() {
   const { user } = useAuth();
-  const { filters, setFilters, clearFilters, hasActiveFilters } = useIssueFilters();
+  const { filters, setFilters, clearFilters, hasActiveFilters } =
+    useIssueFilters();
   const issues = useIssues(filters.keyword);
   const result = applyIssueFilters(issues.data ?? [], filters);
 
@@ -27,17 +29,29 @@ export default function IssuesPage() {
   let content;
   if (issues.isPending) {
     content = (
-      <div className="flex flex-col gap-3" role="status" aria-label="Loading issues">
+      <div
+        className="flex flex-col gap-3"
+        role="status"
+        aria-label="Loading issues"
+      >
         {Array.from({ length: 3 }, (_, index) => (
-          <div key={index} className="h-28 w-full animate-pulse rounded-xl bg-muted" />
+          <div
+            key={index}
+            className="h-28 w-full animate-pulse rounded-xl bg-muted"
+          />
         ))}
       </div>
     );
   } else if (issues.isError) {
     content = (
       <Card>
-        <CardContent className="flex flex-col items-center gap-3 py-8 text-center" role="alert">
-          <p className="text-sm text-muted-foreground">Could not load issues. Please try again.</p>
+        <CardContent
+          className="flex flex-col items-center gap-3 py-8 text-center"
+          role="alert"
+        >
+          <p className="text-sm text-muted-foreground">
+            Could not load issues. Please try again.
+          </p>
           <Button variant="outline" onClick={() => void issues.refetch()}>
             Try again
           </Button>
@@ -49,7 +63,9 @@ export default function IssuesPage() {
       <Card>
         <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
           <h2 className="font-semibold">
-            {hasActiveFilters ? "No issues match those filters" : "No issues have been reported yet"}
+            {hasActiveFilters
+              ? "No issues match those filters"
+              : "No issues have been reported yet"}
           </h2>
           <p className="text-sm text-muted-foreground">
             {hasActiveFilters
@@ -57,7 +73,9 @@ export default function IssuesPage() {
               : "Be the first to report a problem in your area."}
           </p>
           {hasActiveFilters ? (
-            <Button variant="outline" onClick={clearFilters}>Clear filters</Button>
+            <Button variant="outline" onClick={clearFilters}>
+              Clear filters
+            </Button>
           ) : (
             reportButton
           )}
@@ -81,9 +99,12 @@ export default function IssuesPage() {
           <p className="text-xs font-semibold uppercase tracking-widest text-primary">
             Millbrook · Community
           </p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight">Local issues</h1>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight">
+            Local issues
+          </h1>
           <p className="mt-1 text-muted-foreground">
-            See what neighbours have reported and follow each issue through to a resolution.
+            See what neighbours have reported and follow each issue through to a
+            resolution.
           </p>
         </div>
         {reportButton}
@@ -101,7 +122,10 @@ export default function IssuesPage() {
       {content}
 
       {result.pageCount > 1 && (
-        <nav aria-label="Pagination" className="flex items-center justify-between">
+        <nav
+          aria-label="Pagination"
+          className="flex items-center justify-between"
+        >
           <p className="text-sm text-muted-foreground">
             Page {result.page} of {result.pageCount}
           </p>
