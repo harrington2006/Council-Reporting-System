@@ -1,12 +1,12 @@
-import { CalendarDays, ChevronRight } from "lucide-react";
-import { Link } from "react-router";
+import { CATEGORY_LABELS } from "@/lib/constants/issues";
+import { formatDate } from "@/lib/format";
+import type { IssueSummary } from "@/lib/data/issues";
+import StatusBadge from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import type { IssueSummary } from "@/lib/data/issues";
-import StatusBadge from "@/components/status-badge";
-import { formatDate } from "@/lib/format";
-import { CATEGORY_LABELS } from "@/lib/constants/issues";
+import { CalendarDays, ChevronRight } from "lucide-react";
+import { Link } from "react-router";
 
 export default function IssueCard({ issue }: { issue: IssueSummary }) {
   const href = `/issues/${issue.issue_id}`;

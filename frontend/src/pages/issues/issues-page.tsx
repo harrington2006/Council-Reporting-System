@@ -1,13 +1,13 @@
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { Link } from "react-router";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/auth/use-auth";
 import { RESIDENT_ONLY } from "@/lib/constants/roles";
 import { cn } from "@/lib/utils";
-
-import IssueCard from "./issue-card";
-import IssueFilters from "./issue-filters";
+import EmptyState from "./components/empty-state";
+import ErrorState from "./components/error-state";
+import IssueCard from "./components/issue-card";
+import IssueFilters from "./components/issue-filters";
+import LoadingState from "./components/loading-state";
+import Pagination from "./components/pagination";
+import ReportButton from "./components/report-button";
 import { applyIssueFilters } from "./helpers/apply-issue-filters";
 import { useIssueFilters } from "./helpers/use-issue-filters";
 import { useIssues } from "./helpers/use-issues";
@@ -91,114 +91,5 @@ export default function IssuesPage() {
 
       {renderResults()}
     </div>
-  );
-}
-
-function ReportButton() {
-  return (
-    <Button nativeButton={false} render={<Link to="/issues/new" />}>
-      <Plus data-icon="inline-start" />
-      Report an issue
-    </Button>
-  );
-}
-
-function LoadingState() {
-  return (
-    <div
-      className="flex flex-col gap-3"
-      role="status"
-      aria-label="Loading issues"
-    >
-      {Array.from({ length: 3 }, (_, index) => (
-        <div key={index} className="h-28 animate-pulse rounded-xl bg-muted" />
-      ))}
-    </div>
-  );
-}
-
-function ErrorState({ onRetry }: { onRetry: () => void }) {
-  return (
-    <Card>
-      <CardContent
-        className="flex flex-col items-center gap-3 py-8 text-center"
-        role="alert"
-      >
-        <p className="text-sm text-muted-foreground">
-          Could not load issues. Please try again.
-        </p>
-        <Button variant="outline" onClick={onRetry}>
-          Try again
-        </Button>
-      </CardContent>
-    </Card>
-  );
-}
-
-type EmptyStateProps = {
-  hasActiveFilters: boolean;
-  onClear: () => void;
-  canReport: boolean;
-};
-
-function EmptyState({ hasActiveFilters, onClear, canReport }: EmptyStateProps) {
-  return (
-    <Card>
-      <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
-        <h2 className="font-semibold">
-          {hasActiveFilters
-            ? "No issues match those filters"
-            : "No issues have been reported yet"}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {hasActiveFilters
-            ? "Try a different search, or clear the filters to see every report."
-            : "Be the first to report a problem in your area."}
-        </p>
-        {hasActiveFilters ? (
-          <Button variant="outline" onClick={onClear}>
-            Clear filters
-          </Button>
-        ) : (
-          canReport && <ReportButton />
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-type PaginationProps = {
-  page: number;
-  pageCount: number;
-  onPageChange: (page: number) => void;
-};
-
-function Pagination({ page, pageCount, onPageChange }: PaginationProps) {
-  return (
-    <nav aria-label="Pagination" className="flex items-center justify-between">
-      <p className="text-sm text-muted-foreground">
-        Page {page} of {pageCount}
-      </p>
-      <div className="flex gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={page <= 1}
-          onClick={() => onPageChange(page - 1)}
-        >
-          <ChevronLeft data-icon="inline-start" />
-          Previous
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={page >= pageCount}
-          onClick={() => onPageChange(page + 1)}
-        >
-          Next
-          <ChevronRight data-icon="inline-end" />
-        </Button>
-      </div>
-    </nav>
   );
 }

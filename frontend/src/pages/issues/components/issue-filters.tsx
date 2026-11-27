@@ -6,7 +6,7 @@ import {
   SORT_OPTIONS,
   STATUS_OPTIONS,
 } from "@/lib/constants/issues";
-import type { IssueFilterValues } from "./helpers/apply-issue-filters";
+import type { IssueFilterValues } from "../helpers/apply-issue-filters";
 
 type IssueFiltersProps = {
   filters: IssueFilterValues;
