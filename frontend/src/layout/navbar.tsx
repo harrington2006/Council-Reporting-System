@@ -150,7 +150,7 @@ export default function Navbar() {
         {/* Desktop links */}
         <nav
           aria-label="Main navigation"
-          className="hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto lg:flex"
+          className="hidden min-w-0 flex-1 items-center gap-1.5 overflow-x-auto lg:flex"
         >
           {links.map(({ path, label, active, icon: Icon }) => (
             <Link
@@ -158,13 +158,13 @@ export default function Navbar() {
               to={path}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "inline-flex h-9 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors",
+                "inline-flex h-11 shrink-0 items-center gap-2.5 rounded-md px-4 text-base font-medium transition-colors",
                 active
                   ? "bg-primary/10 text-primary"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
-              <Icon className="size-4" />
+              <Icon className="size-5" />
               {label}
             </Link>
           ))}
@@ -175,11 +175,11 @@ export default function Navbar() {
             <Link
               to="/issues/new"
               className={cn(
-                buttonVariants({ size: "sm" }),
-                "hidden gap-2 sm:inline-flex",
+                buttonVariants({ size: "lg" }),
+                "hidden gap-2.5 text-base sm:inline-flex",
               )}
             >
-              <FilePlus2 className="size-4" />
+              <FilePlus2 className="size-5" />
               Report an issue
             </Link>
           )}
@@ -249,15 +249,18 @@ export default function Navbar() {
           </SheetHeader>
           <nav
             aria-label="Mobile navigation"
-            className="flex flex-col gap-1 px-3"
+            className="flex flex-col gap-2 px-3"
           >
             {isResident && (
               <Link
                 to="/issues/new"
                 onClick={() => setMobileOpen(false)}
-                className={cn(buttonVariants(), "mb-2 gap-2")}
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "mb-2 gap-3 text-base",
+                )}
               >
-                <FilePlus2 className="size-4" />
+                <FilePlus2 className="size-5" />
                 Report an issue
               </Link>
             )}
@@ -268,13 +271,13 @@ export default function Navbar() {
                 aria-current={active ? "page" : undefined}
                 onClick={() => setMobileOpen(false)}
                 className={cn(
-                  "flex h-11 items-center gap-3 rounded-md px-3 text-sm font-medium",
+                  "flex h-12 items-center gap-3.5 rounded-md px-4 text-base font-medium",
                   active
                     ? "bg-primary/10 text-primary"
                     : "text-foreground hover:bg-muted",
                 )}
               >
-                <Icon className="size-4" />
+                <Icon className="size-5" />
                 {label}
               </Link>
             ))}

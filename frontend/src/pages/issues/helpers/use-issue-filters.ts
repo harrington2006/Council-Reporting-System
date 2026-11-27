@@ -3,10 +3,13 @@ import { CATEGORY_LABELS, STATUS_LABELS } from "@/lib/constants/issues";
 import type { IssueCategory, IssueStatus } from "@/types";
 import type { IssueFilterValues } from "./apply-issue-filters";
 
-const isCategory = (value: string | null): value is IssueCategory =>
-  value !== null && Object.hasOwn(CATEGORY_LABELS, value);
-const isStatus = (value: string | null): value is IssueStatus =>
-  value !== null && Object.hasOwn(STATUS_LABELS, value);
+function isCategory(value: string | null): value is IssueCategory {
+  return Object.keys(CATEGORY_LABELS).includes(value ?? "");
+}
+
+function isStatus(value: string | null): value is IssueStatus {
+  return Object.keys(STATUS_LABELS).includes(value ?? "");
+}
 
 export function useIssueFilters() {
   const [params, setParams] = useSearchParams();
@@ -15,6 +18,7 @@ export function useIssueFilters() {
   const status = params.get("status");
   const page = Number(params.get("page"));
 
+  // returns the current filters applied
   const filters: IssueFilterValues = {
     keyword: params.get("q") ?? "",
     category: isCategory(category) ? category : "all",
@@ -24,20 +28,32 @@ export function useIssueFilters() {
   };
 
   const setFilters = (changes: Partial<IssueFilterValues>) => {
-    const next = { ...filters, page: 1, ...changes };
-    const search = new URLSearchParams();
-    if (next.keyword) search.set("q", next.keyword);
-    if (next.category !== "all") search.set("category", next.category);
-    if (next.status !== "all") search.set("status", next.status);
-    if (next.sort !== "newest") search.set("sort", next.sort);
-    if (next.page > 1) search.set("page", String(next.page));
-    setParams(search, { replace: true });
+    const updatedFilters = { ...filters, page: 1, ...changes };
+    console.log(updatedFilters);
+    const searchParams = new URLSearchParams();
+
+    // Omit empty and default values to keep the URL short.
+    if (updatedFilters.keyword) searchParams.set("q", updatedFilters.keyword);
+    if (updatedFilters.category !== "all")
+      searchParams.set("category", updatedFilters.category);
+    if (updatedFilters.status !== "all")
+      searchParams.set("status", updatedFilters.status);
+    if (updatedFilters.sort !== "newest")
+      searchParams.set("sort", updatedFilters.sort);
+    if (updatedFilters.page > 1)
+      searchParams.set("page", String(updatedFilters.page));
+    console.log(searchParams);
+
+    setParams(searchParams, { replace: true });
   };
 
-  const clearFilters = () => setParams(new URLSearchParams(), { replace: true });
+  const clearFilters = () =>
+    setParams(new URLSearchParams(), { replace: true });
 
   const hasActiveFilters =
-    filters.keyword !== "" || filters.category !== "all" || filters.status !== "all";
+    filters.keyword !== "" ||
+    filters.category !== "all" ||
+    filters.status !== "all";
 
   return { filters, setFilters, clearFilters, hasActiveFilters };
 }

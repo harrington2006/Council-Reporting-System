@@ -1,13 +1,14 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { listIssues } from "@/lib/data/issues";
+import { getIssues } from "@/lib/data/issues";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
+// Only the keyword goes to the server, debounced so typing doesn't fire a request per key.
 export function useIssues(keyword: string) {
-  const debounced = useDebouncedValue(keyword.trim(), 300);
+  const query = useDebouncedValue(keyword.trim(), 300);
 
   return useQuery({
-    queryKey: ["issues", debounced],
-    queryFn: () => listIssues(debounced),
+    queryKey: ["issues", query],
+    queryFn: () => getIssues(query),
     placeholderData: keepPreviousData,
   });
 }
