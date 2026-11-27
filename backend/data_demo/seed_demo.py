@@ -2,7 +2,7 @@
 
 from contextlib import closing
 
-import db
+from app import db
 
 
 ISSUES = (

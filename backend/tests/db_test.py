@@ -3,7 +3,7 @@
 import sqlite3
 import sys
 
-import db
+from app import db
 import pytest
 
 

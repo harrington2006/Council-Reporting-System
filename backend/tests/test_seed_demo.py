@@ -1,7 +1,7 @@
 from contextlib import closing
 
-import db
-from seed_demo import seed_demo
+from app import db
+from backend.data_demo.seed_demo import seed_demo
 
 
 def test_demo_seed_preserves_existing_data_and_can_be_rerun(tmp_path):
