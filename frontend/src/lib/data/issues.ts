@@ -13,7 +13,7 @@ export type IssueSummary = {
 };
 
 // The API only filters by keyword (description match); an empty keyword returns everything.
-export async function listIssues(keyword = ""): Promise<IssueSummary[]> {
+export async function getIssues(keyword = ""): Promise<IssueSummary[]> {
   const params = new URLSearchParams();
 
   if (keyword.trim()) params.set("keyword", keyword.trim());

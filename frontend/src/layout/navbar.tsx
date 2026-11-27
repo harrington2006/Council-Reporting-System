@@ -1,4 +1,18 @@
-import { Building2, ChevronDown, LogOut, Menu } from "lucide-react";
+import {
+  Building2,
+  ChevronDown,
+  CircleHelp,
+  FilePlus2,
+  FileText,
+  Gavel,
+  Lightbulb,
+  ListTodo,
+  LogOut,
+  Menu,
+  ShieldCheck,
+  Users,
+  Vote,
+} from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -16,6 +30,7 @@ import {
 import {
   Sheet,
   SheetContent,
+  SheetDescription,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
@@ -35,30 +50,43 @@ import type { Role } from "@/types";
 type NavItem = {
   path: string;
   label: string;
+  icon: typeof ListTodo;
   roles: readonly Role[];
   residentLabel?: string; // label override for residents
 };
 
 // One list drives both the desktop bar and the mobile sheet.
 const NAV_ITEMS: NavItem[] = [
-  { path: "/issues", label: "Issues", roles: ALL_ROLES },
-  { path: "/proposals", label: "Proposals", roles: RESIDENT_ONLY },
-  { path: "/insights", label: "Insights", roles: ALL_ROLES },
-  { path: "/rules", label: "Rules", roles: ALL_ROLES },
-  { path: "/decisions", label: "Decisions", roles: ALL_ROLES },
-  { path: "/moderation", label: "Moderation", roles: MODERATOR_OR_ADMIN },
+  { path: "/issues", label: "Issues", icon: ListTodo, roles: ALL_ROLES },
+  {
+    path: "/proposals",
+    label: "Proposals",
+    icon: FileText,
+    roles: RESIDENT_ONLY,
+  },
+  { path: "/insights", label: "Insights", icon: Lightbulb, roles: ALL_ROLES },
+  { path: "/rules", label: "Rules", icon: FileText, roles: ALL_ROLES },
+  { path: "/decisions", label: "Decisions", icon: Vote, roles: ALL_ROLES },
+  {
+    path: "/moderation",
+    label: "Moderation",
+    icon: ShieldCheck,
+    roles: MODERATOR_OR_ADMIN,
+  },
   {
     path: "/duplicates",
     label: "Duplicates",
+    icon: CircleHelp,
     roles: MODERATOR_OR_OFFICER_OR_ADMIN,
   },
   {
     path: "/appeals",
     label: "Appeals",
+    icon: Gavel,
     residentLabel: "My appeals",
     roles: RESIDENT_OR_ADMIN,
   },
-  { path: "/admin/users", label: "Admin", roles: ADMIN_ONLY },
+  { path: "/admin/users", label: "Admin", icon: Users, roles: ADMIN_ONLY },
 ];
 
 // isActive handles the logic for determining if a navigation link is active. if active, it'll add css styles.
@@ -105,34 +133,38 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/80">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-360 items-center gap-6 px-4 sm:px-6 lg:px-8">
         <Link
           to="/issues"
-          className="flex shrink-0 items-center gap-2.5 font-semibold tracking-tight"
+          aria-label="Civiclens home"
+          className="flex shrink-0 items-center gap-2.5 text-foreground"
         >
-          <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Building2 className="size-4" />
+          <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <Building2 className="size-5" />
           </span>
-          CIVICLENS
+          <span className="text-[17px] font-semibold tracking-tight">
+            Civiclens
+          </span>
         </Link>
 
         {/* Desktop links */}
         <nav
-          aria-label="Main"
-          className="hidden flex-1 items-center gap-1 lg:flex"
+          aria-label="Main navigation"
+          className="hidden min-w-0 flex-1 items-center gap-1.5 overflow-x-auto lg:flex"
         >
-          {links.map(({ path, label, active }) => (
+          {links.map(({ path, label, active, icon: Icon }) => (
             <Link
               key={path}
               to={path}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                "inline-flex h-11 shrink-0 items-center gap-2.5 rounded-md px-4 text-base font-medium transition-colors",
                 active
-                  ? "bg-muted text-foreground"
-                  : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
+              <Icon className="size-5" />
               {label}
             </Link>
           ))}
@@ -143,29 +175,40 @@ export default function Navbar() {
             <Link
               to="/issues/new"
               className={cn(
-                buttonVariants({ size: "sm" }),
-                "hidden sm:inline-flex",
+                buttonVariants({ size: "lg" }),
+                "hidden gap-2.5 text-base sm:inline-flex",
               )}
             >
+              <FilePlus2 className="size-5" />
               Report an issue
             </Link>
           )}
 
+          <Button
+            variant="ghost"
+            size="icon"
+            className="lg:hidden"
+            aria-label="Open navigation menu"
+            onClick={() => setMobileOpen(true)}
+          >
+            <Menu />
+          </Button>
+
           <DropdownMenu>
             <DropdownMenuTrigger
               className={cn(
-                buttonVariants({ variant: "ghost", size: "sm" }),
-                "gap-2 px-2",
+                buttonVariants({ variant: "outline", size: "sm" }),
+                "max-w-[200px] gap-2 px-2.5",
               )}
               aria-label="Account menu"
             >
-              <Avatar className="size-7">
-                <AvatarFallback className="text-xs font-medium">
+              <Avatar className="size-7 bg-primary/10 text-primary">
+                <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">
                   {initials(user.name)}
                 </AvatarFallback>
               </Avatar>
-              <span className="hidden max-w-32 truncate sm:block">
-                {user.name}
+              <span className="hidden truncate text-left sm:block">
+                {user.name.split(" ")[0]}
               </span>
               <ChevronDown className="size-3.5 text-muted-foreground" />
             </DropdownMenuTrigger>
@@ -189,48 +232,52 @@ export default function Navbar() {
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
-
-          <Button
-            variant="ghost"
-            size="icon"
-            className="lg:hidden"
-            aria-label="Open menu"
-            onClick={() => setMobileOpen(true)}
-          >
-            <Menu />
-          </Button>
         </div>
       </div>
 
       {/* Mobile links */}
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="w-72">
-          <SheetHeader>
-            <SheetTitle>CIVICLENS</SheetTitle>
+        <SheetContent side="left" className="w-[min(88vw,340px)] px-0">
+          <SheetHeader className="px-5 pb-4 text-left">
+            <SheetTitle className="flex items-center gap-2">
+              <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
+                <Building2 className="size-4" />
+              </span>
+              Civiclens
+            </SheetTitle>
+            <SheetDescription>Local issues, followed through.</SheetDescription>
           </SheetHeader>
-          <nav aria-label="Mobile" className="flex flex-col gap-1 px-2">
+          <nav
+            aria-label="Mobile navigation"
+            className="flex flex-col gap-2 px-3"
+          >
             {isResident && (
               <Link
                 to="/issues/new"
                 onClick={() => setMobileOpen(false)}
-                className={cn(buttonVariants(), "mb-2")}
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "mb-2 gap-3 text-base",
+                )}
               >
+                <FilePlus2 className="size-5" />
                 Report an issue
               </Link>
             )}
-            {links.map(({ path, label, active }) => (
+            {links.map(({ path, label, active, icon: Icon }) => (
               <Link
                 key={path}
                 to={path}
                 aria-current={active ? "page" : undefined}
                 onClick={() => setMobileOpen(false)}
                 className={cn(
-                  "rounded-md px-3 py-2 text-sm font-medium",
+                  "flex h-12 items-center gap-3.5 rounded-md px-4 text-base font-medium",
                   active
-                    ? "bg-muted text-foreground"
-                    : "text-muted-foreground hover:bg-muted/60",
+                    ? "bg-primary/10 text-primary"
+                    : "text-foreground hover:bg-muted",
                 )}
               >
+                <Icon className="size-5" />
                 {label}
               </Link>
             ))}
