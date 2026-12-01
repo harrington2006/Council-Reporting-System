@@ -1,7 +1,7 @@
 from app import db
 import pytest
 from fastapi.testclient import TestClient
-from backend.app.main import app
+from app.main import app
 
 
 @pytest.fixture
@@ -27,7 +27,9 @@ def test_posts_are_saved_in_order_on_their_issue_only(discussion):
     client, url, other_url = discussion
     saved = []
     for kind in ("proposal", "question", "evidence", "concern"):
-        response = client.post(url, json={"post_type": kind, "text": f"  A demo {kind}  "})
+        response = client.post(
+            url, json={"post_type": kind, "text": f"  A demo {kind}  "}
+        )
         assert response.status_code == 201
         post = response.json()
         assert post["post_type"] == kind
@@ -52,4 +54,7 @@ def test_missing_issue_returns_not_found(discussion):
     client, _, _ = discussion
     url = "/api/issues/999/comments"
     assert client.get(url).status_code == 404
-    assert client.post(url, json={"post_type": "question", "text": "Hello"}).status_code == 404
+    assert (
+        client.post(url, json={"post_type": "question", "text": "Hello"}).status_code
+        == 404
+    )

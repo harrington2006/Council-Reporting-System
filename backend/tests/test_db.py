@@ -38,6 +38,7 @@ def issue(conn, resident):
         "CO4 3SQ",
     )
 
+
 @pytest.fixture
 def proposal_data():
     """Valid keyword arguments for create_proposal (minus conn and user_id)."""
@@ -49,6 +50,7 @@ def proposal_data():
         description="A crossing would let children cross safely.",
         affected_who="Residents, school children, bus users",
     )
+
 
 class TestStory1LogIn:
     """Story 1: role-based login."""
@@ -123,6 +125,7 @@ class TestStory5StatusAndTimeline:
         types = [row["type"] for row in db.get_timeline(conn, issue)]
         assert types == ["status", "evidence", "status"]
 
+
 class TestProposals:
     """Proposals: create, retrieve, list and file validation."""
 
@@ -150,3 +153,12 @@ class TestProposals:
 
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-v"]))
+
+
+def test_default_database_and_upload_paths_stay_in_backend_directory():
+    from pathlib import Path
+
+    backend_dir = Path(db.__file__).resolve().parent.parent
+
+    assert Path(db.DB_PATH) == backend_dir / "civiclens.db"
+    assert Path(db.UPLOAD_DIR) == backend_dir / "uploads"

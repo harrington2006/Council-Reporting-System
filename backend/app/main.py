@@ -4,11 +4,9 @@ from fastapi import FastAPI, APIRouter, HTTPException, Depends
 from pydantic import BaseModel, StringConstraints
 
 from fastapi import File, Form, UploadFile
-from io import BytesIO
-import os
 
-
-import db
+from app import db
+from app.services.issues import ISSUE_CATEGORIES, create_issue_report
 
 app = FastAPI(title="CIVICLENS API")
 
@@ -71,8 +69,6 @@ async def update_profile():
 # Issue Routes
 
 issue_router = APIRouter(prefix="/api/issues", tags=["Issues"])
-ISSUE_CATEGORIES = {"pothole", "lighting", "litter", "other"}
-MAX_ISSUE_PHOTO_BYTES = 5 * 1024 * 1024
 
 
 @issue_router.get("/")
@@ -85,10 +81,18 @@ def get_issues(
     if category is not None:
         category = category.strip().lower()
         if category not in ISSUE_CATEGORIES:
-            raise HTTPException(status_code=422, detail="Choose a valid issue category.")
+            raise HTTPException(
+                status_code=422, detail="Choose a valid issue category."
+            )
     if status is not None:
         status = status.strip().lower()
-        if status not in {"reported", "acknowledged", "in_progress", "resolved", "closed"}:
+        if status not in {
+            "reported",
+            "acknowledged",
+            "in_progress",
+            "resolved",
+            "closed",
+        }:
             raise HTTPException(status_code=422, detail="Choose a valid issue status.")
     return db.search_issues(
         conn,
@@ -108,61 +112,16 @@ async def create_issue(
     photo: UploadFile | None = File(default=None),
     conn=Depends(db.get_db),
 ):
-    # Temporary, matching the existing proposals route: backend authentication
-    # is not implemented yet, so reports are linked to a shared demo resident.
-    category = category.strip().lower()
-    street_name = street_name.strip()
-    postcode = postcode.strip()
-    description = description.strip()
-    desired_outcome = desired_outcome.strip()
-
-    if category not in ISSUE_CATEGORIES:
-        raise HTTPException(status_code=422, detail="Choose a valid issue category.")
-    if not all((street_name, postcode, description, desired_outcome)):
-        raise HTTPException(status_code=422, detail="Complete all required fields.")
-
-    photo_path = None
-    if photo is not None and photo.filename:
-        extension = os.path.splitext(photo.filename)[1].lower()
-        if extension not in {".jpg", ".jpeg", ".png"}:
-            raise HTTPException(status_code=415, detail="Photo must be a JPG or PNG.")
-        if photo.content_type not in {"image/jpeg", "image/png"}:
-            raise HTTPException(
-                status_code=415, detail="Upload a valid JPG or PNG image."
-            )
-
-        contents = await photo.read(MAX_ISSUE_PHOTO_BYTES + 1)
-        if len(contents) > MAX_ISSUE_PHOTO_BYTES:
-            raise HTTPException(
-                status_code=413, detail="Photo must be 5 MB or smaller."
-            )
-        if not contents:
-            raise HTTPException(status_code=422, detail="The selected photo is empty.")
-        photo_path = db.save_photo(BytesIO(contents), photo.filename)
-
-    try:
-        user_id = db.demo_user(conn)
-        issue_id = db.report_issue(
-            conn,
-            user_id,
-            category,
-            description,
-            street_name,
-            postcode,
-            desired_outcome,
-            photo_path,
-        )
-        row = conn.execute(
-            "SELECT * FROM issues WHERE issue_id = ?", (issue_id,)
-        ).fetchone()
-        return dict(row)
-    except Exception:
-        if photo_path:
-            try:
-                os.remove(os.path.join(db.BASE_DIR, photo_path))
-            except OSError:
-                pass
-        raise
+    # Authentication is being implemented separately; preserve the current demo flow.
+    return await create_issue_report(
+        conn,
+        category=category,
+        street_name=street_name,
+        postcode=postcode,
+        description=description,
+        desired_outcome=desired_outcome,
+        photo=photo,
+    )
 
 
 @issue_router.get("/{issue_id}")

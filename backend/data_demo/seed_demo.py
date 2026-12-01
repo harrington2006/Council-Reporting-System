@@ -4,38 +4,78 @@ from contextlib import closing
 
 from app import db
 
-
 ISSUES = (
-    ("pothole", "Demo pothole beside the bus stop on Finch Lane.", "Finch Lane",
-     "DEMO 1AA", "Resurface the broken patch by the kerb."),
-    ("lighting", "Demo streetlight flickers at the entrance to Willow Park.", "Willow Walk",
-     "DEMO 2BB", "Repair the lamp so the entrance is visible after dark."),
-    ("litter", "Demo litter collects around the overflowing bin at Reed Square.", "Reed Square",
-     "DEMO 3CC", "Empty the bin and clear the litter around it."),
-    ("other", "Demo bench has a loose seat slat beside the canal footpath.", "Canal Walk",
-     "DEMO 4DD", "Secure or replace the loose slat."),
+    (
+        "pothole",
+        "Demo pothole beside the bus stop on Finch Lane.",
+        "Finch Lane",
+        "DEMO 1AA",
+        "Resurface the broken patch by the kerb.",
+    ),
+    (
+        "lighting",
+        "Demo streetlight flickers at the entrance to Willow Park.",
+        "Willow Walk",
+        "DEMO 2BB",
+        "Repair the lamp so the entrance is visible after dark.",
+    ),
+    (
+        "litter",
+        "Demo litter collects around the overflowing bin at Reed Square.",
+        "Reed Square",
+        "DEMO 3CC",
+        "Empty the bin and clear the litter around it.",
+    ),
+    (
+        "other",
+        "Demo bench has a loose seat slat beside the canal footpath.",
+        "Canal Walk",
+        "DEMO 4DD",
+        "Secure or replace the loose slat.",
+    ),
 )
 
 POTHOLE_POSTS = (
-    ("proposal", "Paint a temporary warning around the pothole until it can be filled."),
+    (
+        "proposal",
+        "Paint a temporary warning around the pothole until it can be filled.",
+    ),
     ("question", "Can the bus stop stay open while the repair is carried out?"),
-    ("evidence", "After rain, a puddle hides the broken edge from people stepping off the bus."),
-    ("concern", "Moving the stop could make it harder for residents with limited mobility."),
+    (
+        "evidence",
+        "After rain, a puddle hides the broken edge from people stepping off the bus.",
+    ),
+    (
+        "concern",
+        "Moving the stop could make it harder for residents with limited mobility.",
+    ),
 )
 
 PROPOSALS = (
-    ("Demo: Covered cycle parking at Finch Lane", "transport-roads", "Finch Lane",
-     "Add sheltered cycle parking at the bus stop.",
-     "Install six covered stands beside the bus stop without narrowing the footway.",
-     "People travelling by bike and bus would have a dry place to lock their cycles."),
-    ("Demo: Pollinator garden at Willow Park", "parks-green-spaces", "Willow Park",
-     "Turn a small grass verge into a wildflower bed.",
-     "Plant native wildflowers beside the park entrance and leave the path clear.",
-     "Park visitors get more flowers to enjoy and pollinators gain a food source."),
-    ("Demo: Recycling bins at Reed Square", "environment-recycling", "Reed Square",
-     "Put a labelled recycling bin next to the general waste bin.",
-     "Start with one paired bin station and check how often each bin fills up.",
-     "Visitors can sort waste without walking to another part of the square."),
+    (
+        "Demo: Covered cycle parking at Finch Lane",
+        "transport-roads",
+        "Finch Lane",
+        "Add sheltered cycle parking at the bus stop.",
+        "Install six covered stands beside the bus stop without narrowing the footway.",
+        "People travelling by bike and bus would have a dry place to lock their cycles.",
+    ),
+    (
+        "Demo: Pollinator garden at Willow Park",
+        "parks-green-spaces",
+        "Willow Park",
+        "Turn a small grass verge into a wildflower bed.",
+        "Plant native wildflowers beside the park entrance and leave the path clear.",
+        "Park visitors get more flowers to enjoy and pollinators gain a food source.",
+    ),
+    (
+        "Demo: Recycling bins at Reed Square",
+        "environment-recycling",
+        "Reed Square",
+        "Put a labelled recycling bin next to the general waste bin.",
+        "Start with one paired bin station and check how often each bin fills up.",
+        "Visitors can sort waste without walking to another part of the square.",
+    ),
 )
 
 

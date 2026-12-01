@@ -1,7 +1,7 @@
 from contextlib import closing
 
 from app import db
-from backend.data_demo.seed_demo import seed_demo
+from data_demo.seed_demo import seed_demo
 
 
 def test_demo_seed_preserves_existing_data_and_can_be_rerun(tmp_path):
@@ -11,8 +11,14 @@ def test_demo_seed_preserves_existing_data_and_can_be_rerun(tmp_path):
             conn, resident, "other", "Keep this report", "Test Road", "TEST 1AA"
         )
         original_proposal = db.create_proposal(
-            conn, resident, "Keep this proposal", "other", "Test Road",
-            "Existing summary", "Existing description", "Existing impact",
+            conn,
+            resident,
+            "Keep this proposal",
+            "other",
+            "Test Road",
+            "Existing summary",
+            "Existing description",
+            "Existing impact",
         )
 
         seed_demo(conn)
@@ -29,7 +35,13 @@ def test_demo_seed_preserves_existing_data_and_can_be_rerun(tmp_path):
         assert len(issues) > 2
         assert len(proposals) > 2
         assert any(issue["issue_id"] == existing_issue for issue in issues)
-        assert any(proposal["proposal_id"] == original_proposal for proposal in proposals)
+        assert any(
+            proposal["proposal_id"] == original_proposal for proposal in proposals
+        )
         assert {event["type"] for event in posts} == {
-            "status", "proposal", "question", "evidence", "concern",
+            "status",
+            "proposal",
+            "question",
+            "evidence",
+            "concern",
         }

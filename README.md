@@ -96,7 +96,8 @@ The finished system should also give moderators and council officers the informa
 Follow the [local setup instructions](frontend/README.md#run-locally). From the project root, load fictional examples into the local database:
 
 ```powershell
-.\backend\.venv\Scripts\python.exe backend/seed_demo.py
+cd backend
+.\.venv\Scripts\python.exe -m data_demo.seed_demo
 ```
 
 Use your chosen project Python executable if the virtual environment lives elsewhere. Rerunning the script does not duplicate its examples or delete existing data.
@@ -104,14 +105,14 @@ Use your chosen project Python executable if the virtual environment lives elsew
 1. **Sign in:** choose **Resident** under **Demo Access**. To show the registration screen instead, try `Taylor Demo`, `taylor@example.com` and a throwaway password of at least eight characters. Both flows are browser-only; they do not create or authenticate a server account.
 2. **Find issues:** choose **Show all issues** to see the seeded pothole, streetlight, litter and bench reports. Search `demo pothole` to narrow the list. Open its discussion to see all four post types. Add a **Question** such as “Could the repair be done outside the morning rush?” and reload to show it was saved.
 3. **Report an issue:** as a resident, submit **Street Lighting** on `Alder Lane`, postcode `DEMO 5EE`. Use “Demo crossing light stays dark after dusk” for the description and “Repair the light by the crossing” for the desired outcome. Leave the optional photo blank, or select a fictional JPG or PNG up to 5 MB. Note the reference number and search `demo crossing light` under **Issues** to find the report.
-4. **Find and submit proposals:** under **Insights**, select **Show all proposals** or search `pollinator`. Then use the resident **Proposals** form to submit the example below and search `water refill` under **Insights** to find it. This is separate from a *Proposal* post in an issue discussion.
+4. **Find and submit proposals:** under **Insights**, select **Show all proposals** or search `pollinator`. Then use the resident **Proposals** form to submit the example below and search `water refill` under **Insights** to find it. This is separate from a _Proposal_ post in an issue discussion.
 5. **Show rules and role navigation:** open **Rules** for the published rules and **Decisions** for its current empty state. Log out and choose **Moderator**, **Council officer**, or **Administrator** to show how the menu changes. The role picker does not make the underlying moderation, council, or admin workflows functional.
 
-| Proposal field | Example |
-| --- | --- |
-| Title | Demo: Water refill station at Willow Park |
-| Category | Parks & Green Spaces |
-| Location | Willow Park entrance |
-| Summary | Add a public drinking-water refill point. |
-| Description | Install a bottle-filling tap next to the park entrance. |
+| Proposal field  | Example                                                             |
+| --------------- | ------------------------------------------------------------------- |
+| Title           | Demo: Water refill station at Willow Park                           |
+| Category        | Parks & Green Spaces                                                |
+| Location        | Willow Park entrance                                                |
+| Summary         | Add a public drinking-water refill point.                           |
+| Description     | Install a bottle-filling tap next to the park entrance.             |
 | Expected impact | Park visitors can refill bottles instead of buying single-use ones. |

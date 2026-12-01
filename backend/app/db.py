@@ -1,8 +1,7 @@
 """
 CivicLens database (SQLite).
 
-Run:  python civiclens_db.py
-The database file and tables are created automatically on first run.
+The database file and tables are created automatically on first connection.
 
 FastAPI usage:
     @app.get("/issues")
@@ -16,9 +15,10 @@ import shutil
 import sqlite3
 import uuid
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE_DIR, "civiclens.db")
-UPLOAD_DIR = os.path.join(BASE_DIR, "uploads")
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+BACKEND_DIR = os.path.dirname(APP_DIR)
+DB_PATH = os.path.join(BACKEND_DIR, "civiclens.db")
+UPLOAD_DIR = os.path.join(BACKEND_DIR, "uploads")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -238,7 +238,8 @@ def get_timeline(conn, issue_id):
     )
     return [dict(row) for row in rows]
 
-#Code For Proposal Table
+
+# Proposal file storage
 def save_proposal_file(file, filename):
     """Save an uploaded proposal file to uploads/ and return the path to store.
     With FastAPI: save_proposal_file(f.file, f.filename)"""
@@ -267,8 +268,16 @@ def create_proposal(
     cur = conn.execute(
         "INSERT INTO proposals (user_id, title, category, location, summary, "
         "description, affected_who, file_path) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (user_id, title, category, location, summary, description,
-         affected_who, file_path),
+        (
+            user_id,
+            title,
+            category,
+            location,
+            summary,
+            description,
+            affected_who,
+            file_path,
+        ),
     )
     conn.commit()
     return cur.lastrowid
