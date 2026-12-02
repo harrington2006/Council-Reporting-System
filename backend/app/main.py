@@ -1,7 +1,9 @@
+import sqlite3
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, APIRouter, HTTPException, Depends
-from pydantic import BaseModel, StringConstraints
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, EmailStr, StringConstraints
 
 from fastapi import File, Form, UploadFile
 
@@ -31,19 +33,72 @@ async def health_check():
 auth_router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
 
-@auth_router.post("/register")
-async def register():
-    raise HTTPException(status_code=501, detail="Not implemented")
+class RegisterIn(BaseModel):
+    first_name: Text
+    surname: Text
+    email: EmailStr
+    password: Annotated[str, StringConstraints(min_length=8)]
+
+
+class LoginIn(BaseModel):
+    email: str
+    password: str
+
+
+# Reads "Authorization: Bearer <token>"; auto_error=False so we can answer 401 ourselves.
+bearer = HTTPBearer(auto_error=False)
+
+
+def get_token(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+) -> str:
+    if credentials is None:
+        raise HTTPException(status_code=401, detail="Log in to continue.")
+    return credentials.credentials
+
+
+def current_user(token: str = Depends(get_token), conn=Depends(db.get_db)):
+    """Route dependency: the logged-in user, or 401."""
+    user = db.session_user(conn, token)
+    if user is None:
+        raise HTTPException(status_code=401, detail="Log in to continue.")
+    return user
+
+
+@auth_router.post("/register", status_code=201)
+def register(details: RegisterIn, conn=Depends(db.get_db)):
+    # Self-registered accounts are always residents; other roles are set up by staff.
+    try:
+        user_id = db.register(
+            conn,
+            details.first_name,
+            details.surname,
+            details.email,
+            details.password,
+        )
+    except sqlite3.IntegrityError:
+        raise HTTPException(
+            status_code=409, detail="An account with this email already exists."
+        )
+    row = conn.execute("SELECT * FROM users WHERE user_id = ?", (user_id,)).fetchone()
+    return db.public_user(row)
 
 
 @auth_router.post("/login")
-async def login():
-    raise HTTPException(status_code=501, detail="Not implemented")
+def login(details: LoginIn, conn=Depends(db.get_db)):
+    user = db.login(conn, details.email, details.password)
+    if user is None:
+        raise HTTPException(status_code=401, detail="Wrong email or password.")
+    return {"token": db.create_session(conn, user["user_id"]), "user": user}
 
 
-@auth_router.post("/logout")
-async def logout():
-    raise HTTPException(status_code=501, detail="Not implemented")
+@auth_router.post("/logout", status_code=204)
+def logout(
+    token: str = Depends(get_token),
+    user=Depends(current_user),  # unknown tokens get 401
+    conn=Depends(db.get_db),
+):
+    db.end_session(conn, token)
 
 
 # User Routes
@@ -52,8 +107,8 @@ user_router = APIRouter(prefix="/api/users", tags=["Users"])
 
 
 @user_router.get("/me")
-async def get_current_user():
-    raise HTTPException(status_code=501, detail="Not implemented")
+def get_current_user(user=Depends(current_user)):
+    return user
 
 
 @user_router.get("/{user_id}")

@@ -35,5 +35,16 @@ source .venv/bin/activate
 python -m data_demo.seed_demo
 ```
 
+This also creates one demo login per role, all with the password `civiclens-demo`:
+`sam@civiclens.local` (resident), `maya@civiclens.local` (moderator),
+`jo@civiclens.local` (council officer) and `priya@civiclens.local` (administrator).
+
+## Authentication
+
+`POST /api/auth/login` returns a `token`. Send it on later requests as
+`Authorization: Bearer <token>`; `GET /api/users/me` returns the logged-in user and
+`POST /api/auth/logout` ends the session. Self-registration always creates a resident.
+Passwords are stored salted and hashed, never in plain text.
+
 The database is stored at `backend/civiclens.db`, and uploaded files are stored in
 `backend/uploads/`. Both are local runtime data and should not be committed.

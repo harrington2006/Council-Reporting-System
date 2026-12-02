@@ -10,7 +10,9 @@ FastAPI usage:
 """
 
 import hashlib
+import hmac
 import os
+import secrets
 import shutil
 import sqlite3
 import uuid
@@ -76,6 +78,12 @@ CREATE TABLE IF NOT EXISTS proposals (
     file_path      TEXT,
     created_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
 );
+
+CREATE TABLE IF NOT EXISTS sessions (
+    token      TEXT PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users(user_id),
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
+);
 """
 
 
@@ -117,7 +125,29 @@ def save_photo(file, filename):
 
 
 def hash_password(password):
-    return hashlib.sha256(password.encode()).hexdigest()
+    """Store as "salt$hash". A random salt per user means equal passwords
+    get different stored values."""
+    salt = os.urandom(16)
+    digest = hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1)
+    return salt.hex() + "$" + digest.hex()
+
+
+def check_password(password, stored):
+    if "$" not in stored:  # older unsalted rows cannot be checked
+        return False
+    salt, digest = stored.split("$")
+    attempt = hashlib.scrypt(
+        password.encode(), salt=bytes.fromhex(salt), n=2**14, r=8, p=1
+    )
+    # compare_digest takes the same time however much matches
+    return hmac.compare_digest(attempt.hex(), digest)
+
+
+def public_user(row):
+    """A user row as a dict, without the password."""
+    user = dict(row)
+    del user["password"]
+    return user
 
 
 # Story 1: log in as resident, moderator, council officer or administrator
@@ -134,14 +164,35 @@ def register(conn, first_name, surname, email, password, account_type="resident"
 def login(conn, email, password):
     """Returns the user as a dict (without the password), or None."""
     user = conn.execute(
-        "SELECT * FROM users WHERE email = ? AND password = ?",
-        (email.lower(), hash_password(password)),
+        "SELECT * FROM users WHERE email = ?", (email.lower(),)
     ).fetchone()
-    if user is None:
+    if user is None or not check_password(password, user["password"]):
         return None
-    user = dict(user)
-    del user["password"]
-    return user
+    return public_user(user)
+
+
+def create_session(conn, user_id):
+    """Start a login session and return its random token."""
+    token = secrets.token_urlsafe(32)
+    conn.execute(
+        "INSERT INTO sessions (token, user_id) VALUES (?, ?)", (token, user_id)
+    )
+    conn.commit()
+    return token
+
+
+def session_user(conn, token):
+    """The user a token belongs to (without the password), or None."""
+    user = conn.execute(
+        "SELECT users.* FROM sessions JOIN users USING (user_id) WHERE token = ?",
+        (token,),
+    ).fetchone()
+    return public_user(user) if user else None
+
+
+def end_session(conn, token):
+    conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
+    conn.commit()
 
 
 # Story 2: report an issue

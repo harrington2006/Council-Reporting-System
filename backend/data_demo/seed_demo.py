@@ -4,6 +4,15 @@ from contextlib import closing
 
 from app import db
 
+# One login per role for the sign-in page's demo buttons. Fictional, local only.
+DEMO_PASSWORD = "civiclens-demo"
+DEMO_ACCOUNTS = (
+    ("Sam", "Resident", "sam@civiclens.local", "resident"),
+    ("Maya", "Moderator", "maya@civiclens.local", "moderator"),
+    ("Jo", "Officer", "jo@civiclens.local", "council_officer"),
+    ("Priya", "Admin", "priya@civiclens.local", "administrator"),
+)
+
 ISSUES = (
     (
         "pothole",
@@ -80,6 +89,13 @@ PROPOSALS = (
 
 
 def seed_demo(conn):
+    for first_name, surname, email, role in DEMO_ACCOUNTS:
+        exists = conn.execute(
+            "SELECT 1 FROM users WHERE email = ?", (email,)
+        ).fetchone()
+        if not exists:
+            db.register(conn, first_name, surname, email, DEMO_PASSWORD, role)
+
     resident = db.demo_user(conn)
 
     for category, description, street, postcode, outcome in ISSUES:
@@ -116,4 +132,4 @@ def seed_demo(conn):
 if __name__ == "__main__":
     with closing(db.connect()) as conn:
         seed_demo(conn)
-    print("Fictional demo issues, discussion posts and proposals are ready.")
+    print("Fictional demo accounts, issues, discussion posts and proposals are ready.")
