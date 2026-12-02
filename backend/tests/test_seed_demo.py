@@ -1,7 +1,26 @@
 from contextlib import closing
 
 from app import db
+from data_demo import seed_demo as demo
 from data_demo.seed_demo import seed_demo
+
+
+def test_demo_seed_adds_a_login_for_each_role(tmp_path):
+    with closing(db.connect(tmp_path / "demo.db")) as conn:
+        seed_demo(conn)
+        seed_demo(conn)
+
+        roles = {
+            db.login(conn, email, demo.DEMO_PASSWORD)["account_type"]
+            for email in (
+                "sam@civiclens.local",
+                "maya@civiclens.local",
+                "jo@civiclens.local",
+                "priya@civiclens.local",
+            )
+        }
+
+    assert roles == {"resident", "moderator", "council_officer", "administrator"}
 
 
 def test_demo_seed_preserves_existing_data_and_can_be_rerun(tmp_path):
