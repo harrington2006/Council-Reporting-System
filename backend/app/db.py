@@ -84,6 +84,14 @@ CREATE TABLE IF NOT EXISTS sessions (
     user_id    INTEGER NOT NULL REFERENCES users(user_id),
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
 );
+
+CREATE TABLE IF NOT EXISTS decisions (
+    decision_id INTEGER PRIMARY KEY,
+    issue_id    INTEGER NOT NULL REFERENCES issues(issue_id),
+    user_id     INTEGER NOT NULL REFERENCES users(user_id),
+    created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now')),
+    UNIQUE (issue_id, user_id)
+);
 """
 
 
@@ -375,6 +383,39 @@ def list_proposals(conn, category=None, user_id=None, keyword=None):
     sql += " ORDER BY created_at DESC"
     return [dict(row) for row in conn.execute(sql, params)]
 
+
+
+def cast_vote(conn, issue_id, user_id):
+    try:
+        conn.execute(
+            "INSERT INTO decisions (issue_id, user_id) VALUES (?, ?)",
+            (issue_id, user_id),
+        )
+    except sqlite3.IntegrityError:
+        conn.rollback()
+        return False
+    conn.commit()
+    return True
+
+
+def remove_vote(conn, issue_id, user_id):
+    conn.execute(
+        "DELETE FROM decisions WHERE issue_id = ? AND user_id = ?",
+        (issue_id, user_id),
+    )
+    conn.commit()
+
+
+def get_priority_ranking(conn):
+    rows = conn.execute(
+        """
+        SELECT issues.*, count(decisions.decision_id) AS votes
+        FROM issues
+        LEFT JOIN decisions USING (issue_id)
+        GROUP BY issues.issue_id
+        ORDER BY votes DESC, issues.created_at ASC"""
+    )
+    return [dict(row) for row in rows]
 
 if __name__ == "__main__":
     if os.path.exists(DB_PATH):
