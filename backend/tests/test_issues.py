@@ -4,6 +4,7 @@ from app import db
 import pytest
 from fastapi.testclient import TestClient
 from app.main import app
+from tests.helpers import auth_headers
 
 
 @pytest.fixture
@@ -17,7 +18,9 @@ def conn(tmp_path):
 
 @pytest.fixture
 def client(conn):
+    """A client logged in as a resident."""
     with TestClient(app) as test_client:
+        test_client.headers.update(auth_headers(conn))
         yield test_client
 
 
@@ -32,7 +35,7 @@ def payload(**overrides):
     return {**data, **overrides}
 
 
-def test_issue_is_created_and_linked_to_demo_resident(client, conn):
+def test_issue_is_created_and_linked_to_the_logged_in_resident(client):
     response = client.post("/api/issues/", data=payload())
     assert response.status_code == 201
     issue = response.json()
@@ -40,10 +43,26 @@ def test_issue_is_created_and_linked_to_demo_resident(client, conn):
     assert issue["status"] == "reported"
     assert issue["category"] == "pothole"
     assert issue["desired_outcome"] == "Please repair the road surface."
-    user = conn.execute(
-        "SELECT account_type FROM users WHERE user_id = ?", (issue["user_id"],)
-    ).fetchone()
-    assert user["account_type"] == "resident"
+    me = client.get("/api/users/me").json()
+    assert issue["user_id"] == me["user_id"]
+
+
+def test_reporting_an_issue_needs_login(client, conn):
+    del client.headers["Authorization"]
+
+    response = client.post("/api/issues/", data=payload())
+
+    assert response.status_code == 401
+    assert db.search_issues(conn) == []
+
+
+def test_only_residents_can_report_issues(client, conn):
+    officer = auth_headers(conn, "council_officer")
+
+    response = client.post("/api/issues/", data=payload(), headers=officer)
+
+    assert response.status_code == 403
+    assert db.search_issues(conn) == []
 
 
 def test_issue_creates_initial_status_history(client, conn):
