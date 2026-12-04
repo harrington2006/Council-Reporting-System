@@ -41,11 +41,11 @@ This installs the versions recorded in `package-lock.json`.
 
 ## Install backend dependencies
 
-Create a virtual environment, then install the pinned application packages and test tools from `backend/requirements.txt`. `--only-binary=:all:` uses prebuilt packages and fails rather than compiling source packages.
+Create a virtual environment, then install the backend packages. `backend/requirements-dev.txt` installs the application packages from `backend/requirements.txt` plus the test tools. `--only-binary=:all:` uses prebuilt packages and fails rather than compiling source packages.
 
 ```powershell
 py -3.15 -m venv backend/.venv
-.\backend\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r backend/requirements.txt
+.\backend\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r backend/requirements-dev.txt
 ```
 
 ### If you already have a virtual environment
@@ -54,7 +54,7 @@ Keep it if it uses Python 3.15 or later. Install into that environment using its
 
 ```powershell
 .\.venv\Scripts\python.exe --version
-.\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r backend/requirements.txt
+.\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r backend/requirements-dev.txt
 ```
 
 If your environment is elsewhere, substitute its path. Do not install into the global Python environment. If it uses an older Python version, create a new environment with the setup command above.
@@ -68,10 +68,10 @@ The current Windows/Python 3.15 setup uses prebuilt packages and does not need C
 Start the API from the project root:
 
 ```powershell
-.\backend\.venv\Scripts\python.exe -m uvicorn main:app --app-dir backend --host 127.0.0.1 --port 8000
+.\backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
 ```
 
-If you kept an existing environment, use its Python executable instead.
+If you kept an existing environment, use its Python executable instead. The first time, also load the demo data and logins described in the [demo walkthrough](../README.md#demo-walkthrough); without them the **Demo Access** sign-in buttons cannot log in.
 
 In a second terminal, from `frontend/`:
 
@@ -102,4 +102,4 @@ Run the backend tests from the project root, using your chosen environment:
 
 ## Updating backend dependencies
 
-`backend/requirements.txt` is the dependency list for the backend, including test tools. Keep versions pinned and preserve platform markers when updating it. Verify changes in a fresh Python 3.15 environment using the installation command above, then run `python -m pip check` and the backend tests with that environment's Python executable. This checks that the packages work together and can be installed without source compilation.
+`backend/requirements.txt` lists the backend application packages; `backend/requirements-dev.txt` adds the test tools. Keep versions pinned and preserve platform markers when updating it. Verify changes in a fresh Python 3.15 environment using the installation command above, then run `python -m pip check` and the backend tests with that environment's Python executable. This checks that the packages work together and can be installed without source compilation.
