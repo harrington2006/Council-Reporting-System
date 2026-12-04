@@ -80,6 +80,8 @@ def require_role(*roles):
 
 # Reporting issues, posting in discussions and submitting proposals.
 resident_only = require_role("resident")
+# Council officers deal with responses, not moderation, so they don't see appeals.
+can_view_appeals = require_role("resident", "moderator", "administrator")
 
 
 @auth_router.post("/register", status_code=201)
@@ -285,6 +287,14 @@ async def get_flags():
 @moderation_router.patch("/flags/{flag_id}")
 async def review_flag(flag_id: int):
     raise HTTPException(status_code=501, detail="Not implemented")
+
+
+@moderation_router.get("/appeals")
+def get_appeals(user=Depends(can_view_appeals), conn=Depends(db.get_db)):
+    # Residents see their own appeals; moderators and administrators see all.
+    if user["account_type"] == "resident":
+        return db.list_appeals(conn, user_id=user["user_id"])
+    return db.list_appeals(conn)
 
 
 @moderation_router.post("/appeals")

@@ -39,7 +39,7 @@ import {
   ADMIN_ONLY,
   MODERATOR_OR_ADMIN,
   MODERATOR_OR_OFFICER_OR_ADMIN,
-  RESIDENT_OR_ADMIN,
+  RESIDENT_OR_MODERATOR_OR_ADMIN,
   RESIDENT_ONLY,
   ALL_ROLES,
 } from "@/lib/constants/roles";
@@ -84,7 +84,7 @@ const NAV_ITEMS: NavItem[] = [
     label: "Appeals",
     icon: Gavel,
     residentLabel: "My appeals",
-    roles: RESIDENT_OR_ADMIN,
+    roles: RESIDENT_OR_MODERATOR_OR_ADMIN,
   },
   { path: "/admin/users", label: "Admin", icon: Users, roles: ADMIN_ONLY },
 ];

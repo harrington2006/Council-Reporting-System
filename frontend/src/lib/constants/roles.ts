@@ -15,8 +15,9 @@ export const ALL_ROLES: readonly Role[] = [
   "administrator",
 ];
 export const RESIDENT_ONLY: readonly Role[] = ["resident"];
-export const RESIDENT_OR_ADMIN: readonly Role[] = [
+export const RESIDENT_OR_MODERATOR_OR_ADMIN: readonly Role[] = [
   "resident",
+  "moderator",
   "administrator",
 ];
 export const MODERATOR_OR_ADMIN: readonly Role[] = [
