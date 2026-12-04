@@ -14,36 +14,33 @@ import { Label } from "@/components/ui/label";
 import { signInSchema, type SignInFormValues } from "@/lib/validations/auth";
 import AuthShell from "@/pages/auth-pages/auth-shell";
 import { useAuth } from "@/auth/use-auth";
-import type { AuthUser } from "@/auth/auth-context";
+import type { Role } from "@/types";
 
-type DemoUser = AuthUser & { label: string; email: string; icon: LucideIcon };
+type DemoUser = { role: Role; label: string; email: string; icon: LucideIcon };
 
-//TODO: Demo stand-ins until real login exists. Names match the mock data.
+// Fictional accounts created by the backend demo seed (data_demo/seed_demo.py).
+const DEMO_PASSWORD = "civiclens-demo";
 const DEMO_USERS: DemoUser[] = [
   {
-    name: "Sam Resident",
     role: "resident",
     label: "Resident",
     email: "sam@civiclens.local",
     icon: Users,
   },
   {
-    name: "Maya Moderator",
     role: "moderator",
     label: "Moderator",
     email: "maya@civiclens.local",
     icon: ShieldCheck,
   },
   {
-    name: "Jo Officer",
-    role: "officer",
+    role: "council_officer",
     label: "Council officer",
     email: "jo@civiclens.local",
     icon: Briefcase,
   },
   {
-    name: "Priya Admin",
-    role: "admin",
+    role: "administrator",
     label: "Administrator",
     email: "priya@civiclens.local",
     icon: Building2,
@@ -59,41 +56,24 @@ export default function SignInPage() {
     register,
     handleSubmit,
     setError,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<SignInFormValues>({ resolver: zodResolver(signInSchema) });
 
   // RequireAuth sends the page the user tried to open;
   const from = location.state?.from?.pathname ?? "/issues";
 
-  // TODO: delete later once real auth in implemented
-  const signInAs = ({ name, role }: AuthUser) => {
-    login({ name, role });
-    navigate(from, { replace: true });
-  };
-
-  //TODO: Replace with a FastAPI call when real login exists.
-  const onSubmit = ({ email }: SignInFormValues) => {
-    const match = DEMO_USERS.find((user) => user.email === email.toLowerCase());
-    if (!match) {
-      setError("email", {
-        message: "No demo account with that email. Use a demo role below.",
-      });
-      return;
+  // Shows the server's message, e.g. "Wrong email or password." or "Could not reach the server."
+  const signIn = async (email: string, password: string) => {
+    try {
+      await login(email, password);
+      navigate(from, { replace: true });
+    } catch (error) {
+      setError("root", { message: (error as Error).message });
     }
-    signInAs(match);
   };
 
-  /* 
-    const onSubmit = async ({ email, password }: FormValues) => {
-      try {
-        await login(email, password);
-        navigate(from, { replace: true });
-      } catch {
-        TODO: show the API's error message (401 vs network failure)
-        setError("root", { message: "Check your email and password." });
-      }
-    };
-  */
+  const onSubmit = ({ email, password }: SignInFormValues) =>
+    signIn(email, password);
 
   return (
     <AuthShell
@@ -140,7 +120,14 @@ export default function SignInPage() {
             </p>
           )}
         </div>
-        <Button type="submit">Sign in</Button>
+        {errors.root && (
+          <p role="alert" className="text-sm text-destructive">
+            {errors.root.message}
+          </p>
+        )}
+        <Button type="submit" disabled={isSubmitting}>
+          Sign in
+        </Button>
       </form>
 
       <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
@@ -159,7 +146,8 @@ export default function SignInPage() {
             type="button"
             variant="outline"
             className="h-auto justify-start gap-3 px-3 py-2.5 text-left"
-            onClick={() => signInAs(user)}
+            disabled={isSubmitting}
+            onClick={() => signIn(user.email, DEMO_PASSWORD)}
           >
             <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
               <user.icon className="size-4" />

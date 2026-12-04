@@ -1,37 +1,74 @@
-import { useState, type ReactNode } from "react";
-import { AuthContext, STORAGE_KEY, type AuthUser } from "./auth-context";
+import { useEffect, useState, type ReactNode } from "react";
+import { AuthContext, TOKEN_KEY, type AuthUser } from "./auth-context";
+import {
+  fetchMe,
+  loginRequest,
+  logoutRequest,
+  registerRequest,
+  type ApiUser,
+  type RegisterDetails,
+} from "./auth-api";
 
-// Runs once on first render. Bad stored data means "logged out", not a crash.
-function readStoredUser(): AuthUser | null {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
-  } catch {
-    return null;
-  }
+function toAuthUser(user: ApiUser): AuthUser {
+  return {
+    id: user.user_id,
+    name: `${user.first_name} ${user.surname}`,
+    email: user.email,
+    role: user.account_type,
+  };
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(readStoredUser);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  // Only a saved token needs checking; without one we already know nobody is logged in.
+  const [isLoading, setIsLoading] = useState(
+    () => !!localStorage.getItem(TOKEN_KEY),
+  );
 
-  function login(nextUser: AuthUser) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(nextUser));
-    setUser(nextUser);
+  // On startup, ask the server who the saved token belongs to. The role always
+  // comes from the server, so editing browser storage cannot change it.
+  useEffect(() => {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) return;
+
+    let cancelled = false;
+    fetchMe(token)
+      .then((me) => {
+        if (cancelled) return;
+        if (me) setUser(toAuthUser(me));
+        else localStorage.removeItem(TOKEN_KEY); // expired or logged out elsewhere
+      })
+      .catch(() => {}) // server unreachable: stay logged out, keep the token for next time
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function login(email: string, password: string) {
+    const { token, user: me } = await loginRequest(email, password);
+    localStorage.setItem(TOKEN_KEY, token);
+    setUser(toAuthUser(me));
   }
 
-  /*
-  const login = async (email: string, password: string) => {
-    TODO: POST /auth/login via src/api, then store the JWT
-    TODO: GET /me with the token to get { name, role }; never trust a stored role
-    TODO: setUser from the /me response, not from localStorage
-  };
-  */
+  async function register(details: RegisterDetails) {
+    await registerRequest(details);
+    await login(details.email, details.password);
+  }
+
   function logout() {
-    // TODO: clear the token as well as the user
-    localStorage.removeItem(STORAGE_KEY);
+    const token = localStorage.getItem(TOKEN_KEY);
+    localStorage.removeItem(TOKEN_KEY);
     setUser(null);
+    // Ending the session on the server can finish in the background.
+    if (token) logoutRequest(token).catch(() => {});
   }
 
-  // TODO: on startup, validate the stored token with /me, and bring back isLoading
-
-  return <AuthContext value={{ user, login, logout }}>{children}</AuthContext>;
+  return (
+    <AuthContext value={{ user, isLoading, login, register, logout }}>
+      {children}
+    </AuthContext>
+  );
 }

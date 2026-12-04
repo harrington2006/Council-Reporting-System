@@ -7,7 +7,8 @@ export const signInSchema = z.object({
 export type SignInFormValues = z.infer<typeof signInSchema>;
 
 export const signUpSchema = z.object({
-  name: z.string().trim().min(2, "Enter your full name."),
+  first_name: z.string().trim().min(1, "Enter your first name."),
+  surname: z.string().trim().min(1, "Enter your surname."),
   email: z.email("Enter a valid email address."),
   password: z.string().min(8, "Use at least 8 characters."),
 });

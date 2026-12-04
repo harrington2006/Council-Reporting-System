@@ -9,19 +9,23 @@ import { signUpSchema, type SignUpFormValues } from "@/lib/validations/auth";
 import AuthShell from "@/pages/auth-pages/auth-shell";
 
 export default function SignUpPage() {
-  const { login } = useAuth();
+  const { register: createAccount } = useAuth();
   const navigate = useNavigate();
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    setError,
+    formState: { errors, isSubmitting },
   } = useForm<SignUpFormValues>({ resolver: zodResolver(signUpSchema) });
 
-  // Demo stand-in: email and password are validated but not sent anywhere yet.
-  // Self-registered users are always residents.
-  const onSubmit = ({ name }: SignUpFormValues) => {
-    login({ name, role: "resident" });
-    navigate("/issues", { replace: true });
+  // Creates the account, then logs in. The server always makes self-registered users residents.
+  const onSubmit = async (details: SignUpFormValues) => {
+    try {
+      await createAccount(details);
+      navigate("/issues", { replace: true });
+    } catch (error) {
+      setError("root", { message: (error as Error).message });
+    }
   };
 
   return (
@@ -40,18 +44,35 @@ export default function SignUpPage() {
         className="mt-6 flex flex-col gap-4"
         noValidate
       >
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="name">Full name</Label>
-          <Input
-            id="name"
-            autoComplete="name"
-            placeholder="Your name"
-            aria-invalid={!!errors.name}
-            {...register("name")}
-          />
-          {errors.name && (
-            <p className="text-sm text-destructive">{errors.name.message}</p>
-          )}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="first_name">First name</Label>
+            <Input
+              id="first_name"
+              autoComplete="given-name"
+              aria-invalid={!!errors.first_name}
+              {...register("first_name")}
+            />
+            {errors.first_name && (
+              <p className="text-sm text-destructive">
+                {errors.first_name.message}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="surname">Surname</Label>
+            <Input
+              id="surname"
+              autoComplete="family-name"
+              aria-invalid={!!errors.surname}
+              {...register("surname")}
+            />
+            {errors.surname && (
+              <p className="text-sm text-destructive">
+                {errors.surname.message}
+              </p>
+            )}
+          </div>
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="email">Email address</Label>
@@ -86,7 +107,14 @@ export default function SignUpPage() {
             </p>
           )}
         </div>
-        <Button type="submit">Create resident account</Button>
+        {errors.root && (
+          <p role="alert" className="text-sm text-destructive">
+            {errors.root.message}
+          </p>
+        )}
+        <Button type="submit" disabled={isSubmitting}>
+          Create resident account
+        </Button>
       </form>
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
