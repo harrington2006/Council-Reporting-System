@@ -58,6 +58,7 @@ async def save_issue_photo(photo: UploadFile | None) -> str | None:
 async def create_issue_report(
     conn,
     *,
+    user_id: int,
     category: str,
     street_name: str,
     postcode: str,
@@ -74,7 +75,6 @@ async def create_issue_report(
     photo_path = await save_issue_photo(photo)
 
     try:
-        user_id = db.demo_user(conn)
         issue_id = db.report_issue(
             conn,
             user_id,

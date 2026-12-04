@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { authHeaders } from "@/auth/auth-api";
 
 type CreatedIssue = {
   issue_id: number;
@@ -55,6 +56,7 @@ export default function NewIssuePage() {
     try {
       const response = await fetch("/api/issues/", {
         method: "POST",
+        headers: authHeaders(),
         body: formData,
       });
       const result = await response.json().catch(() => ({}));

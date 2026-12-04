@@ -1,3 +1,5 @@
+import { authHeaders } from "../auth/auth-api.ts";
+
 export type ProposalInput = {
   title: string;
   category: string;
@@ -16,7 +18,7 @@ export type Proposal = ProposalInput & {
 export async function submitProposal(proposal: ProposalInput): Promise<Proposal> {
   const response = await fetch('/api/proposals/', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: JSON.stringify(proposal),
   });
 

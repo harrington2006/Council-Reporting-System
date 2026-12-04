@@ -16,7 +16,16 @@ export type RegisterDetails = {
   password: string;
 };
 
+// Where the login token is kept in the browser.
+export const TOKEN_KEY = "civiclens-token";
+
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+// Add to any request that needs the user to be logged in.
+export function authHeaders(): Record<string, string> {
+  const token = localStorage.getItem(TOKEN_KEY);
+  return token ? bearer(token) : {};
+}
 
 // fetch() only throws when the server can't be reached; HTTP errors are checked below.
 async function send(url: string, options: RequestInit = {}) {

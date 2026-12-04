@@ -346,7 +346,7 @@ DEMO_EMAIL = "demo.resident@example.com"
 
 
 def demo_user(conn):
-    """The resident that proposals belong to until login reaches the backend.
+    """The resident that owns the fictional demo content in data_demo/seed_demo.py.
     Created on first use with a random password, so nobody can log in as it."""
     row = conn.execute(
         "SELECT user_id FROM users WHERE email = ?", (DEMO_EMAIL,)

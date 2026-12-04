@@ -14,4 +14,3 @@ export type AuthContextValue = {
 };
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
-export const TOKEN_KEY = "civiclens-token";

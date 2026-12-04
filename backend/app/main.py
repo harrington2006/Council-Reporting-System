@@ -65,6 +65,23 @@ def current_user(token: str = Depends(get_token), conn=Depends(db.get_db)):
     return user
 
 
+def require_role(*roles):
+    """Route dependency: the logged-in user if their role is allowed, else 403."""
+
+    def check(user=Depends(current_user)):
+        if user["account_type"] not in roles:
+            raise HTTPException(
+                status_code=403, detail="Your account cannot do this."
+            )
+        return user
+
+    return check
+
+
+# Reporting issues, posting in discussions and submitting proposals.
+resident_only = require_role("resident")
+
+
 @auth_router.post("/register", status_code=201)
 def register(details: RegisterIn, conn=Depends(db.get_db)):
     # Self-registered accounts are always residents; other roles are set up by staff.
@@ -165,11 +182,12 @@ async def create_issue(
     description: Annotated[str, Form()],
     desired_outcome: Annotated[str, Form()],
     photo: UploadFile | None = File(default=None),
+    user=Depends(resident_only),
     conn=Depends(db.get_db),
 ):
-    # Authentication is being implemented separately; preserve the current demo flow.
     return await create_issue_report(
         conn,
+        user_id=user["user_id"],
         category=category,
         street_name=street_name,
         postcode=postcode,
@@ -223,11 +241,14 @@ def get_comments(issue_id: int, conn=Depends(db.get_db)):
 
 
 @discussion_router.post("/{issue_id}/comments", status_code=201)
-def create_comment(issue_id: int, post: DiscussionPostIn, conn=Depends(db.get_db)):
+def create_comment(
+    issue_id: int,
+    post: DiscussionPostIn,
+    user=Depends(resident_only),
+    conn=Depends(db.get_db),
+):
     require_discussion_issue(conn, issue_id)
-    # Match report and proposal creation until backend authentication exists.
-    user_id = db.demo_user(conn)
-    post_id = db.add_post(conn, issue_id, user_id, post.post_type, post.text)
+    post_id = db.add_post(conn, issue_id, user["user_id"], post.post_type, post.text)
     return {"post_id": post_id, **post.model_dump()}
 
 
@@ -316,10 +337,10 @@ def get_proposals(keyword: str = "", conn=Depends(db.get_db)):
 
 
 @proposal_router.post("/", status_code=201)
-def create_proposal(proposal: ProposalIn, conn=Depends(db.get_db)):
-    # Swap for the logged-in user once login reaches the backend.
-    user_id = db.demo_user(conn)
-    proposal_id = db.create_proposal(conn, user_id, **proposal.model_dump())
+def create_proposal(
+    proposal: ProposalIn, user=Depends(resident_only), conn=Depends(db.get_db)
+):
+    proposal_id = db.create_proposal(conn, user["user_id"], **proposal.model_dump())
     return db.get_proposal(conn, proposal_id)
 
 
