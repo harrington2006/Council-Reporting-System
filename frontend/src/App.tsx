@@ -10,7 +10,6 @@ import {
 import AppLayout from "@/layout/app-layout";
 import AdminUsersPage from "@/pages/admin-users/admin-users-page";
 import AppealsPage from "@/pages/appeals/appeals-page";
-import DecisionsPage from "@/pages/decisions/decisions-page";
 import DuplicatesPage from "@/pages/duplicates/duplicates-page";
 import InsightsPage from "@/pages/insights/insights-page";
 import IssueDetailPage from "@/pages/issue-detail/issue-detail-page";
@@ -36,7 +35,6 @@ export default function App() {
           <Route path="/issues/:issueId" element={<IssueDetailPage />} />
           <Route path="/insights" element={<InsightsPage />} />
           <Route path="/rules" element={<RulesPage />} />
-          <Route path="/decisions" element={<DecisionsPage />} />
 
           <Route element={<RequireAuth roles={RESIDENT_ONLY} />}>
             <Route path="/issues/new" element={<NewIssuePage />} />
