@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "test": "node --test tests/submit-proposal.test.ts tests/search-proposals.test.ts && vitest run tests/apply-issue-filters.test.ts",
+    "test": "node --test tests/submit-proposal.test.ts tests/search-proposals.test.ts tests/auth-api.test.ts && vitest run tests/apply-issue-filters.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {
