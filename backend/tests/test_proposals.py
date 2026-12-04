@@ -4,6 +4,7 @@ from app import db
 import pytest
 from fastapi.testclient import TestClient
 from app.main import app
+from tests.helpers import auth_headers
 
 PROPOSAL = {
     "title": "Zebra crossing",
@@ -27,7 +28,9 @@ def conn(tmp_path):
 
 @pytest.fixture
 def client(conn):
+    """A client logged in as a resident."""
     with TestClient(app) as test_client:
+        test_client.headers.update(auth_headers(conn))
         yield test_client
 
 
@@ -40,16 +43,29 @@ def test_submitted_proposal_is_saved(client, conn):
     assert saved["affected_who"] == "Residents, school children, bus users"
 
 
-def test_proposal_is_saved_under_demo_resident(client, conn):
-    # Until login reaches the backend, proposals belong to one demo resident.
-    first = client.post("/api/proposals/", json=PROPOSAL).json()
-    second = client.post("/api/proposals/", json=PROPOSAL).json()
+def test_proposal_is_saved_under_the_logged_in_resident(client):
+    proposal = client.post("/api/proposals/", json=PROPOSAL).json()
 
-    assert first["user_id"] == second["user_id"]
-    user = conn.execute(
-        "SELECT account_type FROM users WHERE user_id = ?", (first["user_id"],)
-    ).fetchone()
-    assert user["account_type"] == "resident"
+    me = client.get("/api/users/me").json()
+    assert proposal["user_id"] == me["user_id"]
+
+
+def test_submitting_a_proposal_needs_login(client, conn):
+    del client.headers["Authorization"]
+
+    response = client.post("/api/proposals/", json=PROPOSAL)
+
+    assert response.status_code == 401
+    assert db.list_proposals(conn) == []
+
+
+def test_only_residents_can_submit_proposals(client, conn):
+    moderator = auth_headers(conn, "moderator")
+
+    response = client.post("/api/proposals/", json=PROPOSAL, headers=moderator)
+
+    assert response.status_code == 403
+    assert db.list_proposals(conn) == []
 
 
 def test_list_returns_submitted_proposals(client):

@@ -60,6 +60,26 @@ POTHOLE_POSTS = (
     ),
 )
 
+# (who appeals, issue category, reason). "sam" is the resident demo login;
+# "demo" is the shared demo resident, so moderators see more appeals than Sam does.
+APPEALS = (
+    (
+        "sam",
+        "pothole",
+        "Demo: my photo of the pothole was hidden, but it shows no one.",
+    ),
+    (
+        "sam",
+        "litter",
+        "Demo: my report was marked as a duplicate of a different bin.",
+    ),
+    (
+        "demo",
+        "lighting",
+        "Demo: my question about the streetlight was removed unfairly.",
+    ),
+)
+
 PROPOSALS = (
     (
         "Demo: Covered cycle parking at Finch Lane",
@@ -97,6 +117,7 @@ def seed_demo(conn):
             db.register(conn, first_name, surname, email, DEMO_PASSWORD, role)
 
     resident = db.demo_user(conn)
+    issue_ids = {}
 
     for category, description, street, postcode, outcome in ISSUES:
         existing = conn.execute(
@@ -109,6 +130,7 @@ def seed_demo(conn):
             issue_id = db.report_issue(
                 conn, resident, category, description, street, postcode, outcome
             )
+        issue_ids[category] = issue_id
 
         if category == "pothole":
             for post_type, text in POTHOLE_POSTS:
@@ -128,8 +150,20 @@ def seed_demo(conn):
         if not exists:
             db.create_proposal(conn, resident, *proposal)
 
+    sam = conn.execute(
+        "SELECT user_id FROM users WHERE email = ?", ("sam@civiclens.local",)
+    ).fetchone()["user_id"]
+    for who, category, reason in APPEALS:
+        user_id = sam if who == "sam" else resident
+        exists = conn.execute(
+            "SELECT 1 FROM appeals WHERE user_id = ? AND reason = ?",
+            (user_id, reason),
+        ).fetchone()
+        if not exists:
+            db.create_appeal(conn, user_id, issue_ids[category], reason)
+
 
 if __name__ == "__main__":
     with closing(db.connect()) as conn:
         seed_demo(conn)
-    print("Fictional demo accounts, issues, discussion posts and proposals are ready.")
+    print("Fictional demo accounts, issues, discussion posts, proposals and appeals are ready.")

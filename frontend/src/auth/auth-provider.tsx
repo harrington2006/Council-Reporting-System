@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { AuthContext, TOKEN_KEY, type AuthUser } from "./auth-context";
+import { AuthContext, type AuthUser } from "./auth-context";
 import {
+  TOKEN_KEY,
   fetchMe,
   loginRequest,
   logoutRequest,

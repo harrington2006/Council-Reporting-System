@@ -2,7 +2,16 @@ import assert from "node:assert/strict";
 import { afterEach, mock, test } from "node:test";
 import { submitProposal } from "../src/actions/proposals.ts";
 
-afterEach(() => mock.restoreAll());
+// Node has no localStorage, so give the tests a small in-memory one.
+const saved = new Map<string, string>();
+globalThis.localStorage = {
+  getItem: (key: string) => saved.get(key) ?? null,
+} as Storage;
+
+afterEach(() => {
+  mock.restoreAll();
+  saved.clear();
+});
 
 const proposal = {
   title: "Zebra crossing",
@@ -40,4 +49,18 @@ test("submit reports a rejected proposal as an error", async () => {
     submitProposal(proposal),
     /Could not submit your proposal/,
   );
+});
+
+test("submit sends the saved login token", async () => {
+  saved.set("civiclens-token", "abc");
+  const request = mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response(JSON.stringify({}), { status: 201 }),
+  );
+
+  await submitProposal(proposal);
+
+  const [, options] = request.mock.calls[0].arguments;
+  assert.equal(options.headers.Authorization, "Bearer abc");
 });

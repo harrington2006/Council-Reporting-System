@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
+import { authHeaders } from "@/auth/auth-api";
 import { useAuth } from "@/auth/use-auth";
 
 const postTypes = ["proposal", "question", "evidence", "concern"] as const;
@@ -60,7 +61,7 @@ function IssueDiscussion({ issueId }: { issueId: string }) {
     try {
       const response = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({ post_type: form.get("post_type"), text: text.trim() }),
       });
       if (!response.ok) throw new Error("Could not add post.");

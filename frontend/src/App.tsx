@@ -4,7 +4,7 @@ import {
   ADMIN_ONLY,
   MODERATOR_OR_ADMIN,
   MODERATOR_OR_OFFICER_OR_ADMIN,
-  RESIDENT_OR_ADMIN,
+  RESIDENT_OR_MODERATOR_OR_ADMIN,
   RESIDENT_ONLY,
 } from "@/lib/constants/roles";
 import AppLayout from "@/layout/app-layout";
@@ -40,7 +40,7 @@ export default function App() {
             <Route path="/issues/new" element={<NewIssuePage />} />
             <Route path="/proposals" element={<ProposalsPage />} />
           </Route>
-          <Route element={<RequireAuth roles={RESIDENT_OR_ADMIN} />}>
+          <Route element={<RequireAuth roles={RESIDENT_OR_MODERATOR_OR_ADMIN} />}>
             <Route path="/appeals" element={<AppealsPage />} />
           </Route>
           <Route element={<RequireAuth roles={MODERATOR_OR_ADMIN} />}>

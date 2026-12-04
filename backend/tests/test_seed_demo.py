@@ -23,6 +23,16 @@ def test_demo_seed_adds_a_login_for_each_role(tmp_path):
     assert roles == {"resident", "moderator", "council_officer", "administrator"}
 
 
+def test_demo_seed_adds_appeals_once(tmp_path):
+    with closing(db.connect(tmp_path / "demo.db")) as conn:
+        seed_demo(conn)
+        appeals = db.list_appeals(conn)
+        seed_demo(conn)
+
+        assert appeals
+        assert db.list_appeals(conn) == appeals
+
+
 def test_demo_seed_preserves_existing_data_and_can_be_rerun(tmp_path):
     with closing(db.connect(tmp_path / "demo.db")) as conn:
         resident = db.demo_user(conn)

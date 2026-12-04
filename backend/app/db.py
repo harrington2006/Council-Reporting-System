@@ -92,6 +92,16 @@ CREATE TABLE IF NOT EXISTS decisions (
     created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now')),
     UNIQUE (issue_id, user_id)
 );
+
+CREATE TABLE IF NOT EXISTS appeals (
+    appeal_id  INTEGER PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users(user_id),
+    issue_id   INTEGER NOT NULL REFERENCES issues(issue_id),
+    reason     TEXT NOT NULL,
+    status     TEXT NOT NULL DEFAULT 'pending'
+               CHECK (status IN ('pending','accepted','rejected')),
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
+);
 """
 
 
@@ -346,7 +356,7 @@ DEMO_EMAIL = "demo.resident@example.com"
 
 
 def demo_user(conn):
-    """The resident that proposals belong to until login reaches the backend.
+    """The resident that owns the fictional demo content in data_demo/seed_demo.py.
     Created on first use with a random password, so nobody can log in as it."""
     row = conn.execute(
         "SELECT user_id FROM users WHERE email = ?", (DEMO_EMAIL,)
@@ -416,6 +426,27 @@ def get_priority_ranking(conn):
         ORDER BY votes DESC, issues.created_at ASC"""
     )
     return [dict(row) for row in rows]
+
+# Appeals: a resident asks for a moderation decision on an issue to be reviewed
+def create_appeal(conn, user_id, issue_id, reason):
+    cur = conn.execute(
+        "INSERT INTO appeals (user_id, issue_id, reason) VALUES (?, ?, ?)",
+        (user_id, issue_id, reason),
+    )
+    conn.commit()
+    return cur.lastrowid
+
+
+def list_appeals(conn, user_id=None):
+    """Newest first. Pass user_id to get only that user's appeals."""
+    sql = "SELECT * FROM appeals"
+    params = []
+    if user_id is not None:
+        sql += " WHERE user_id = ?"
+        params.append(user_id)
+    sql += " ORDER BY created_at DESC, appeal_id DESC"
+    return [dict(row) for row in conn.execute(sql, params)]
+
 
 if __name__ == "__main__":
     if os.path.exists(DB_PATH):
