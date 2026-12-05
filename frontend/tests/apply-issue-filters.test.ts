@@ -3,7 +3,7 @@ import type { IssueSummary } from "@/lib/data/issues";
 import {
   applyIssueFilters,
   type IssueFilterValues,
-} from "../src/pages/issues/apply-issue-filters";
+} from "../src/pages/issues/helpers/apply-issue-filters";
 
 const issue = (id: number, overrides: Partial<IssueSummary> = {}): IssueSummary => ({
   issue_id: id,

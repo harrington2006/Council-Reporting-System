@@ -57,6 +57,10 @@ CIVICLENS is being developed as a web application using:
 
 The frontend communicates with the backend through the API. The backend is responsible for validating requests, applying permissions and enforcing application rules; important checks must not rely on the frontend alone.
 
+### Council response progress
+
+The current council response work includes a SQLite `council_responses` table with a response, responsible organisation, next action, related issue, council officer and creation time. The issue detail page shows the response form only to signed-in council officers, and the backend validates and saves submissions against the selected issue. Issue details display saved responses to visitors and show an empty state when no response has been recorded.
+
 ## Project principles
 
 ### People remain responsible for decisions
@@ -93,20 +97,34 @@ The finished system should also give moderators and council officers the informa
 
 ## Demo walkthrough
 
-Follow the [local setup instructions](frontend/README.md#run-locally). From the project root, load fictional examples into the local database:
+Follow the [local setup instructions](frontend/README.md#run-locally). Then, from the project root, load the fictional demo data:
 
 ```powershell
 cd backend
 .\.venv\Scripts\python.exe -m data_demo.seed_demo
 ```
 
-Use your chosen project Python executable if the virtual environment lives elsewhere. Rerunning the script does not duplicate its examples or delete existing data.
+Use your chosen project Python executable if the virtual environment lives elsewhere. **Run this before signing in:** it also creates the demo logins that the **Demo Access** buttons use. Rerunning it does not duplicate the examples or delete existing data.
 
-1. **Sign in:** choose **Resident** under **Demo Access**. To show the registration screen instead, try `Taylor Demo`, `taylor@example.com` and a throwaway password of at least eight characters. Both flows are browser-only; they do not create or authenticate a server account.
+### Demo logins
+
+All demo accounts use the password `civiclens-demo`. The **Demo Access** buttons on the sign-in page log in as these accounts for you.
+
+| Role            | Email                   |
+| --------------- | ----------------------- |
+| Resident        | `sam@civiclens.local`   |
+| Moderator       | `maya@civiclens.local`  |
+| Council officer | `jo@civiclens.local`    |
+| Administrator   | `priya@civiclens.local` |
+
+### Walkthrough
+
+1. **Sign in:** choose **Resident** under **Demo Access**, or type `sam@civiclens.local` and `civiclens-demo`. A wrong password shows an error. Reloading the page keeps you signed in. To show registration, choose **Create an account** and enter a first name, surname, a fictional email such as `taylor@example.com` and a password of at least eight characters. This creates a real resident account; registering the same email again shows that it is already in use.
 2. **Find issues:** choose **Show all issues** to see the seeded pothole, streetlight, litter and bench reports. Search `demo pothole` to narrow the list. Open its discussion to see all four post types. Add a **Question** such as “Could the repair be done outside the morning rush?” and reload to show it was saved.
 3. **Report an issue:** as a resident, submit **Street Lighting** on `Alder Lane`, postcode `DEMO 5EE`. Use “Demo crossing light stays dark after dusk” for the description and “Repair the light by the crossing” for the desired outcome. Leave the optional photo blank, or select a fictional JPG or PNG up to 5 MB. Note the reference number and search `demo crossing light` under **Issues** to find the report.
 4. **Find and submit proposals:** under **Insights**, select **Show all proposals** or search `pollinator`. Then use the resident **Proposals** form to submit the example below and search `water refill` under **Insights** to find it. This is separate from a _Proposal_ post in an issue discussion.
-5. **Show rules and role navigation:** open **Rules** for the published rules and **Decisions** for its current empty state. Log out and choose **Moderator**, **Council officer**, or **Administrator** to show how the menu changes. The role picker does not make the underlying moderation, council, or admin workflows functional.
+5. **Show roles and permissions:** open **Rules** for the published rules. Log out from the account menu and choose **Moderator**, **Council officer** or **Administrator** to show how the menu changes. Only residents can report issues, post in discussions and submit proposals; the server refuses these for other roles. As a council officer, open an issue to submit its response, responsible organisation and next action. Other visitors to the issue can view saved responses. The moderation and admin screens are not built yet.
+6. **Show appeals (API only for now):** the **Appeals** page is not built yet, so use the API documentation at `http://127.0.0.1:8000/docs`. Open `POST /api/auth/login`, choose **Try it out** and log in with a demo account. Copy the `token` from the response, select **Authorize** at the top of the page and paste it. Then run `GET /api/moderation/appeals`: Sam sees his 2 appeals, Maya (moderator) and Priya (administrator) see all 3, and Jo (council officer) is refused.
 
 | Proposal field  | Example                                                             |
 | --------------- | ------------------------------------------------------------------- |
@@ -116,3 +134,11 @@ Use your chosen project Python executable if the virtual environment lives elsew
 | Summary         | Add a public drinking-water refill point.                           |
 | Description     | Install a bottle-filling tap next to the park entrance.             |
 | Expected impact | Park visitors can refill bottles instead of buying single-use ones. |
+
+### If something does not work
+
+| Problem | Fix |
+| --- | --- |
+| A **Demo Access** button says “Wrong email or password.” | Run the seed command above, then try again. |
+| “Could not reach the server. Try again.” | Start the API ([run locally](frontend/README.md#run-locally)) and keep it running. |
+| The app shows the sign-in page after you were signed in | Your session ended (for example, the database was reset). Sign in again. |

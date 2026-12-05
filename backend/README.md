@@ -46,5 +46,17 @@ This also creates one demo login per role, all with the password `civiclens-demo
 `POST /api/auth/logout` ends the session. Self-registration always creates a resident.
 Passwords are stored salted and hashed, never in plain text.
 
+To try protected routes in `/docs`, log in with `POST /api/auth/login`, copy the
+`token`, select **Authorize** and paste it.
+
+| Route | Who can use it |
+| --- | --- |
+| `POST /api/issues/`, `POST /api/issues/{id}/comments`, `POST /api/proposals/` | Logged-in residents; saved under that resident |
+| `GET /api/moderation/appeals` | Residents (their own appeals), moderators and administrators (all appeals) |
+
+Without a token these routes answer `401`; a logged-in user whose role is not allowed
+gets `403`. To protect a new route, add `user=Depends(require_role("moderator"))`
+(any roles) or `user=Depends(current_user)` (anyone logged in) in `app/main.py`.
+
 The database is stored at `backend/civiclens.db`, and uploaded files are stored in
 `backend/uploads/`. Both are local runtime data and should not be committed.

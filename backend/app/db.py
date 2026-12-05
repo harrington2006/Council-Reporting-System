@@ -66,6 +66,16 @@ CREATE TABLE IF NOT EXISTS status_history (
     changed_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
 );
 
+CREATE TABLE IF NOT EXISTS council_responses (
+    response_id                INTEGER PRIMARY KEY,
+    issue_id                   INTEGER NOT NULL REFERENCES issues(issue_id),
+    user_id                    INTEGER NOT NULL REFERENCES users(user_id),
+    response                   TEXT NOT NULL,
+    responsible_organisation   TEXT NOT NULL,
+    next_action                TEXT NOT NULL,
+    created_at                 TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
+);
+
 CREATE TABLE IF NOT EXISTS proposals (
     proposal_id    INTEGER PRIMARY KEY,
     user_id        INTEGER NOT NULL REFERENCES users(user_id),
@@ -306,6 +316,20 @@ def get_timeline(conn, issue_id):
         (issue_id, issue_id),
     )
     return [dict(row) for row in rows]
+
+
+def create_council_response(
+    conn, issue_id, user_id, response, responsible_organisation, next_action
+):
+    """Save a council officer's response and return its new record ID."""
+    cur = conn.execute(
+        "INSERT INTO council_responses "
+        "(issue_id, user_id, response, responsible_organisation, next_action) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (issue_id, user_id, response, responsible_organisation, next_action),
+    )
+    conn.commit()
+    return cur.lastrowid
 
 
 # Proposal file storage
