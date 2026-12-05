@@ -314,8 +314,24 @@ class CouncilResponseIn(BaseModel):
 
 
 @response_router.get("/{issue_id}/responses")
-async def get_responses(issue_id: int):
-    raise HTTPException(status_code=501, detail="Not implemented")
+def get_responses(issue_id: int, conn=Depends(db.get_db)):
+    issue = conn.execute(
+        "SELECT 1 FROM issues WHERE issue_id = ?", (issue_id,)
+    ).fetchone()
+    if issue is None:
+        raise HTTPException(status_code=404, detail="Issue not found.")
+
+    rows = conn.execute(
+        """
+        SELECT response_id, issue_id, response, responsible_organisation,
+               next_action, created_at
+        FROM council_responses
+        WHERE issue_id = ?
+        ORDER BY response_id
+        """,
+        (issue_id,),
+    )
+    return [dict(row) for row in rows]
 
 
 @response_router.post("/{issue_id}/responses", status_code=201)

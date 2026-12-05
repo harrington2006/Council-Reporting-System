@@ -13,6 +13,21 @@ export type CouncilResponse = CouncilResponseInput & {
   created_at: string;
 };
 
+export type CouncilResponseRecord = Omit<CouncilResponse, "user_id">;
+
+export async function getCouncilResponses(
+  issueId: string,
+  signal?: AbortSignal,
+): Promise<CouncilResponseRecord[]> {
+  const response = await fetch(`/api/issues/${issueId}/responses`, { signal });
+
+  if (!response.ok) {
+    throw new Error("Could not load responses for this issue.");
+  }
+
+  return response.json();
+}
+
 export async function submitCouncilResponse(
   issueId: string,
   details: CouncilResponseInput,

@@ -1,7 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import { authHeaders } from "@/auth/auth-api";
-import { submitCouncilResponse } from "@/actions/council-responses";
+import {
+  getCouncilResponses,
+  submitCouncilResponse,
+  type CouncilResponseRecord,
+} from "@/actions/council-responses";
 import { useAuth } from "@/auth/use-auth";
 import CouncilResponseForm, {
   type CouncilResponseFormValues,
@@ -30,6 +34,8 @@ function IssueDiscussion({ issueId }: { issueId: string }) {
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [text, setText] = useState("");
+  const [responses, setResponses] = useState<CouncilResponseRecord[] | null>(null);
+  const [responseLoadError, setResponseLoadError] = useState("");
   const [responseError, setResponseError] = useState("");
   const [responseSaved, setResponseSaved] = useState(false);
   const [responseSubmitting, setResponseSubmitting] = useState(false);
@@ -54,9 +60,24 @@ function IssueDiscussion({ issueId }: { issueId: string }) {
       }
     }
 
+    async function loadResponses() {
+      try {
+        setResponses(await getCouncilResponses(issueId, controller.signal));
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setResponseLoadError(
+            error instanceof Error
+              ? error.message
+              : "Could not load responses for this issue.",
+          );
+        }
+      }
+    }
+
     void loadDiscussion();
+    void loadResponses();
     return () => controller.abort();
-  }, [url]);
+  }, [url, issueId]);
 
   async function addPost(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -90,6 +111,7 @@ function IssueDiscussion({ issueId }: { issueId: string }) {
     setResponseSaved(false);
     try {
       await submitCouncilResponse(issueId, values);
+      setResponses(await getCouncilResponses(issueId));
       setResponseSaved(true);
     } catch (error) {
       setResponseError(
@@ -119,6 +141,43 @@ function IssueDiscussion({ issueId }: { issueId: string }) {
           ))}
         </ul>
       )}
+      <section aria-labelledby="council-responses-heading" className="space-y-3">
+        <h2 id="council-responses-heading" className="text-xl font-semibold">
+          Council responses
+        </h2>
+        {responseLoadError && <p role="alert">{responseLoadError}</p>}
+        {responses === null && !responseLoadError && (
+          <p role="status">Loading council responses…</p>
+        )}
+        {responses?.length === 0 && (
+          <p>No council responses have been recorded for this issue yet.</p>
+        )}
+        {responses && responses.length > 0 && (
+          <ul aria-label="Council responses" className="space-y-3">
+            {responses.map((response) => (
+              <li key={response.response_id} className="rounded-md border p-3">
+                <p className="whitespace-pre-wrap wrap-break-word">
+                  {response.response}
+                </p>
+                <p>
+                  <span className="font-medium">Responsible organisation:</span>{" "}
+                  {response.responsible_organisation}
+                </p>
+                <p>
+                  <span className="font-medium">Next action:</span>{" "}
+                  {response.next_action}
+                </p>
+                <time
+                  dateTime={response.created_at.replace(" ", "T")}
+                  className="text-sm text-muted-foreground"
+                >
+                  {response.created_at}
+                </time>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       {posts !== null && user?.role === "council_officer" && (
         <div className="border-t pt-5">
           <CouncilResponseForm
