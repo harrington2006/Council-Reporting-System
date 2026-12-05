@@ -66,6 +66,16 @@ CREATE TABLE IF NOT EXISTS status_history (
     changed_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
 );
 
+CREATE TABLE IF NOT EXISTS council_responses (
+    response_id                INTEGER PRIMARY KEY,
+    issue_id                   INTEGER NOT NULL REFERENCES issues(issue_id),
+    user_id                    INTEGER NOT NULL REFERENCES users(user_id),
+    response                   TEXT NOT NULL,
+    responsible_organisation   TEXT NOT NULL,
+    next_action                TEXT NOT NULL,
+    created_at                 TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
+);
+
 CREATE TABLE IF NOT EXISTS proposals (
     proposal_id    INTEGER PRIMARY KEY,
     user_id        INTEGER NOT NULL REFERENCES users(user_id),
