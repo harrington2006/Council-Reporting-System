@@ -307,14 +307,42 @@ async def submit_appeal():
 response_router = APIRouter(prefix="/api/issues", tags=["Council Responses"])
 
 
+class CouncilResponseIn(BaseModel):
+    response: Text
+    responsible_organisation: Text
+    next_action: Text
+
+
 @response_router.get("/{issue_id}/responses")
 async def get_responses(issue_id: int):
     raise HTTPException(status_code=501, detail="Not implemented")
 
 
-@response_router.post("/{issue_id}/responses")
-async def create_response(issue_id: int):
-    raise HTTPException(status_code=501, detail="Not implemented")
+@response_router.post("/{issue_id}/responses", status_code=201)
+def create_response(
+    issue_id: int,
+    details: CouncilResponseIn,
+    user=Depends(require_role("council_officer")),
+    conn=Depends(db.get_db),
+):
+    issue = conn.execute(
+        "SELECT 1 FROM issues WHERE issue_id = ?", (issue_id,)
+    ).fetchone()
+    if issue is None:
+        raise HTTPException(status_code=404, detail="Issue not found.")
+
+    response_id = db.create_council_response(
+        conn,
+        issue_id,
+        user["user_id"],
+        details.response,
+        details.responsible_organisation,
+        details.next_action,
+    )
+    saved = conn.execute(
+        "SELECT * FROM council_responses WHERE response_id = ?", (response_id,)
+    ).fetchone()
+    return dict(saved)
 
 
 # Dashboard routes

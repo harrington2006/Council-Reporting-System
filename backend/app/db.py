@@ -318,6 +318,20 @@ def get_timeline(conn, issue_id):
     return [dict(row) for row in rows]
 
 
+def create_council_response(
+    conn, issue_id, user_id, response, responsible_organisation, next_action
+):
+    """Save a council officer's response and return its new record ID."""
+    cur = conn.execute(
+        "INSERT INTO council_responses "
+        "(issue_id, user_id, response, responsible_organisation, next_action) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (issue_id, user_id, response, responsible_organisation, next_action),
+    )
+    conn.commit()
+    return cur.lastrowid
+
+
 # Proposal file storage
 def save_proposal_file(file, filename):
     """Save an uploaded proposal file to uploads/ and return the path to store.

@@ -1,8 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import { authHeaders } from "@/auth/auth-api";
+import { submitCouncilResponse } from "@/actions/council-responses";
 import { useAuth } from "@/auth/use-auth";
-import CouncilResponseForm from "./components/council-response-form";
+import CouncilResponseForm, {
+  type CouncilResponseFormValues,
+} from "./components/council-response-form";
 
 const postTypes = ["proposal", "question", "evidence", "concern"] as const;
 
@@ -27,7 +30,9 @@ function IssueDiscussion({ issueId }: { issueId: string }) {
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [text, setText] = useState("");
-  const [responseReady, setResponseReady] = useState(false);
+  const [responseError, setResponseError] = useState("");
+  const [responseSaved, setResponseSaved] = useState(false);
+  const [responseSubmitting, setResponseSubmitting] = useState(false);
   const url = `/api/issues/${issueId}/comments`;
 
   useEffect(() => {
@@ -77,6 +82,26 @@ function IssueDiscussion({ issueId }: { issueId: string }) {
     }
   }
 
+  async function saveCouncilResponse(values: CouncilResponseFormValues) {
+    if (responseSubmitting) return;
+
+    setResponseSubmitting(true);
+    setResponseError("");
+    setResponseSaved(false);
+    try {
+      await submitCouncilResponse(issueId, values);
+      setResponseSaved(true);
+    } catch (error) {
+      setResponseError(
+        error instanceof Error
+          ? error.message
+          : "Could not save the response. Please try again.",
+      );
+    } finally {
+      setResponseSubmitting(false);
+    }
+  }
+
   return (
     <section className="mx-auto max-w-2xl space-y-5 px-4 py-6">
       <Link to="/issues" className="underline">Back to issues</Link>
@@ -96,12 +121,12 @@ function IssueDiscussion({ issueId }: { issueId: string }) {
       )}
       {posts !== null && user?.role === "council_officer" && (
         <div className="border-t pt-5">
-          <CouncilResponseForm onSubmit={() => setResponseReady(true)} />
-          {responseReady && (
-            <p role="status" className="mt-3">
-              Response details are ready to be saved.
-            </p>
-          )}
+          <CouncilResponseForm
+            onSubmit={saveCouncilResponse}
+            disabled={responseSubmitting}
+          />
+          {responseError && <p role="alert" className="mt-3">{responseError}</p>}
+          {responseSaved && <p role="status" className="mt-3">Response saved.</p>}
         </div>
       )}
       {posts !== null && user?.role === "resident" && (
