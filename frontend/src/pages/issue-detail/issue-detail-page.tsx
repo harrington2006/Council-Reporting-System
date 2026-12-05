@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import { authHeaders } from "@/auth/auth-api";
 import { useAuth } from "@/auth/use-auth";
+import CouncilResponseForm from "./components/council-response-form";
 
 const postTypes = ["proposal", "question", "evidence", "concern"] as const;
 
@@ -26,6 +27,7 @@ function IssueDiscussion({ issueId }: { issueId: string }) {
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [text, setText] = useState("");
+  const [responseReady, setResponseReady] = useState(false);
   const url = `/api/issues/${issueId}/comments`;
 
   useEffect(() => {
@@ -91,6 +93,16 @@ function IssueDiscussion({ issueId }: { issueId: string }) {
             </li>
           ))}
         </ul>
+      )}
+      {posts !== null && user?.role === "council_officer" && (
+        <div className="border-t pt-5">
+          <CouncilResponseForm onSubmit={() => setResponseReady(true)} />
+          {responseReady && (
+            <p role="status" className="mt-3">
+              Response details are ready to be saved.
+            </p>
+          )}
+        </div>
       )}
       {posts !== null && user?.role === "resident" && (
         <form onSubmit={addPost} className="space-y-3">
