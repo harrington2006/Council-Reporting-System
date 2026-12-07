@@ -11,7 +11,6 @@ import {
   Menu,
   ShieldCheck,
   Users,
-  Vote,
 } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
@@ -66,7 +65,6 @@ const NAV_ITEMS: NavItem[] = [
   },
   { path: "/insights", label: "Insights", icon: Lightbulb, roles: ALL_ROLES },
   { path: "/rules", label: "Rules", icon: FileText, roles: ALL_ROLES },
-  { path: "/decisions", label: "Decisions", icon: Vote, roles: ALL_ROLES },
   {
     path: "/moderation",
     label: "Moderation",
