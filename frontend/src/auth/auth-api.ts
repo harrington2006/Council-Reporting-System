@@ -37,9 +37,23 @@ async function send(url: string, options: RequestInit = {}) {
 }
 
 // FastAPI puts its message in "detail". Validation errors (422) send a list instead.
-async function errorFrom(response: Response, fallback: string) {
+async function errorFrom(
+  response: Response,
+  fallback: string,
+  validationMessages?: Readonly<Record<string, string>>,
+) {
   const body = await response.json().catch(() => null);
-  return new Error(typeof body?.detail === "string" ? body.detail : fallback);
+  const detail = body?.detail;
+  if (typeof detail === "string") return new Error(detail);
+
+  if (response.status === 422 && validationMessages && Array.isArray(detail)) {
+    const field = detail[0]?.loc?.[1];
+    if (typeof field === "string" && Object.hasOwn(validationMessages, field)) {
+      return new Error(validationMessages[field]);
+    }
+  }
+
+  return new Error(fallback);
 }
 
 function postJson(url: string, body: unknown) {
@@ -64,7 +78,14 @@ export async function registerRequest(
 ): Promise<ApiUser> {
   const response = await postJson("/api/auth/register", details);
   if (!response.ok) {
-    throw await errorFrom(response, "Could not create your account.");
+    throw await errorFrom(response, "Could not create your account.", {
+      first_name: "Enter your first name.",
+      surname: "Enter your surname.",
+      email:
+        "Enter a valid email address, such as name@example.com. " +
+        "For demo accounts, use Demo Access on the sign-in page.",
+      password: "Use at least 8 characters.",
+    });
   }
   return response.json();
 }

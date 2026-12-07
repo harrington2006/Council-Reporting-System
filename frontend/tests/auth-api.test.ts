@@ -92,6 +92,26 @@ test("register shows the API's message for a used email", async () => {
   );
 });
 
+test("register explains when the server rejects an email address", async () => {
+  mock.method(globalThis, "fetch", async () =>
+    json({ detail: [{ loc: ["body", "email"], msg: "Reserved domain" }] }, 422),
+  );
+
+  await assert.rejects(
+    registerRequest({
+      first_name: "Amira",
+      surname: "Khan",
+      email: "amira@civiclens.local",
+      password: "correct-horse",
+    }),
+    {
+      message:
+        "Enter a valid email address, such as name@example.com. " +
+        "For demo accounts, use Demo Access on the sign-in page.",
+    },
+  );
+});
+
 test("current user is fetched with the Bearer token", async () => {
   const request = mock.method(globalThis, "fetch", async () => json(apiUser));
 
