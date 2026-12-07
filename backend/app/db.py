@@ -95,8 +95,8 @@ CREATE TABLE IF NOT EXISTS sessions (
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
 );
 
-CREATE TABLE IF NOT EXISTS decisions (
-    decision_id INTEGER PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS votes (
+    vote_id     INTEGER PRIMARY KEY,
     issue_id    INTEGER NOT NULL REFERENCES issues(issue_id),
     user_id     INTEGER NOT NULL REFERENCES users(user_id),
     created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now')),
@@ -422,7 +422,7 @@ def list_proposals(conn, category=None, user_id=None, keyword=None):
 def cast_vote(conn, issue_id, user_id):
     try:
         conn.execute(
-            "INSERT INTO decisions (issue_id, user_id) VALUES (?, ?)",
+            "INSERT INTO votes (issue_id, user_id) VALUES (?, ?)",
             (issue_id, user_id),
         )
     except sqlite3.IntegrityError:
@@ -434,7 +434,7 @@ def cast_vote(conn, issue_id, user_id):
 
 def remove_vote(conn, issue_id, user_id):
     conn.execute(
-        "DELETE FROM decisions WHERE issue_id = ? AND user_id = ?",
+        "DELETE FROM votes WHERE issue_id = ? AND user_id = ?",
         (issue_id, user_id),
     )
     conn.commit()
@@ -443,9 +443,9 @@ def remove_vote(conn, issue_id, user_id):
 def get_priority_ranking(conn):
     rows = conn.execute(
         """
-        SELECT issues.*, count(decisions.decision_id) AS votes
+        SELECT issues.*, count(votes.vote_id) AS votes
         FROM issues
-        LEFT JOIN decisions USING (issue_id)
+        LEFT JOIN votes USING (issue_id)
         GROUP BY issues.issue_id
         ORDER BY votes DESC, issues.created_at ASC"""
     )

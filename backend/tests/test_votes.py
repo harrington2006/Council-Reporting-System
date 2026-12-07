@@ -3,7 +3,7 @@ from app import db
 
 @pytest.fixture
 def conn(tmp_path):
-    conn = db.connect(str(tmp_path / "decisions.db"))
+    conn = db.connect(str(tmp_path / "votes.db"))
     yield conn
     conn.close()
 
@@ -22,25 +22,25 @@ def make_issue(conn, user_id, description="Deep pothole"):
 def test_vote_is_saved(conn, users):
     issue = make_issue(conn, users[0])
     assert db.cast_vote(conn, issue, users[1]) is True
-    row = conn.execute("SELECT issue_id, user_id FROM decisions").fetchone()
+    row = conn.execute("SELECT issue_id, user_id FROM votes").fetchone()
     assert (row["issue_id"], row["user_id"]) == (issue, users[1])
 
 def test_same_user_cannot_vote_twice_for_one_issue(conn, users):
     issue = make_issue(conn, users[0])
     assert db.cast_vote(conn, issue, users[0]) is True
     assert db.cast_vote(conn, issue, users[0]) is False
-    assert conn.execute("SELECT count(*) FROM decisions").fetchone()[0] == 1
+    assert conn.execute("SELECT count(*) FROM votes").fetchone()[0] == 1
 
 def test_vote_for_missing_issue_is_rejected(conn, users):
     assert db.cast_vote(conn, 999, users[0]) is False
-    assert conn.execute("SELECT count(*) FROM decisions").fetchone()[0] == 0
+    assert conn.execute("SELECT count(*) FROM votes").fetchone()[0] == 0
 
 
 def test_removed_vote_can_be_cast_again(conn, users):
     issue = make_issue(conn, users[0])
     db.cast_vote(conn, issue, users[0])
     db.remove_vote(conn, issue, users[0])
-    assert conn.execute("SELECT count(*) FROM decisions").fetchone()[0] == 0
+    assert conn.execute("SELECT count(*) FROM votes").fetchone()[0] == 0
     assert db.cast_vote(conn, issue, users[0]) is True
 
 def test_ranking_orders_issues_by_votes(conn, users):
