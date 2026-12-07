@@ -13,6 +13,7 @@ import AppealsPage from "@/pages/appeals/appeals-page";
 import DuplicatesPage from "@/pages/duplicates/duplicates-page";
 import InsightsPage from "@/pages/insights/insights-page";
 import IssueDetailPage from "@/pages/issue-detail/issue-detail-page";
+import IssuesDetailPage from "@/pages/issues-detail/issues-detail-page";
 import IssuesPage from "@/pages/issues/issues-page";
 import ModerationPage from "@/pages/moderation/moderation-page";
 import NewIssuePage from "@/pages/new-issue/new-issue-page";
@@ -33,6 +34,7 @@ export default function App() {
           <Route index element={<Navigate to="/issues" replace />} />
           <Route path="/issues" element={<IssuesPage />} />
           <Route path="/issues/:issueId" element={<IssueDetailPage />} />
+          <Route path="/issues-detail/:issueId?" element={<IssuesDetailPage />} />
           <Route path="/insights" element={<InsightsPage />} />
           <Route path="/rules" element={<RulesPage />} />
 
