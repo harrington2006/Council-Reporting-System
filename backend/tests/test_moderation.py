@@ -308,3 +308,32 @@ def test_reconnecting_to_an_upgraded_database_works(tmp_path):
     assert "is_hidden" in columns(conn, "issues")
     conn.close()
 
+
+def test_hiding_already_hidden_issue_is_refused(conn, people, hidden_issue):
+    with pytest.raises(ValueError):
+        db.hide_issue(conn, people["mod2"], hidden_issue, 2, "Second report")
+    assert len(db.list_decisions(conn)) == 1
+
+
+def test_old_appeal_without_decision_cannot_be_reviewed(conn, people, issue):
+    old_appeal = db.create_appeal(conn, people["author"], issue, "Old style appeal")
+    with pytest.raises(ValueError):
+        db.accept_appeal(conn, people["mod"], old_appeal, "Restored")
+
+
+def test_upgrade_keeps_existing_rows(tmp_path):
+    path = tmp_path / "old_rows.db"
+    old = sqlite3.connect(path)
+    old.executescript("""
+        CREATE TABLE issues (issue_id INTEGER PRIMARY KEY, title TEXT);
+        CREATE TABLE posts (post_id INTEGER PRIMARY KEY, body TEXT);
+        CREATE TABLE appeals (appeal_id INTEGER PRIMARY KEY, reason TEXT);
+        INSERT INTO issues (title) VALUES ('Pothole');
+        INSERT INTO appeals (reason) VALUES ('first'), ('second');
+    """)
+    old.commit()
+    old.close()
+    upgraded = db.connect(path)
+    assert upgraded.execute("SELECT is_hidden FROM issues").fetchone()[0] == 0
+    assert upgraded.execute("SELECT count(*) FROM appeals").fetchone()[0] == 2
+    upgraded.close()

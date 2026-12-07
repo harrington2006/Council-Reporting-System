@@ -112,7 +112,36 @@ CREATE TABLE IF NOT EXISTS appeals (
                CHECK (status IN ('pending','accepted','rejected')),
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
 );
+
+CREATE TABLE IF NOT EXISTS moderation_decisions (
+    decision_id  INTEGER PRIMARY KEY,
+    moderator_id INTEGER NOT NULL REFERENCES users(user_id),
+    issue_id     INTEGER REFERENCES issues(issue_id),
+    post_id      INTEGER REFERENCES posts(post_id),
+    rule_number  INTEGER NOT NULL CHECK (rule_number BETWEEN 1 AND 4),
+    reason       TEXT NOT NULL CHECK (trim(reason) <> ''),
+    created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now')),
+    CHECK ((issue_id IS NULL) <> (post_id IS NULL))
+);
 """
+
+HIDDEN_FLAG = "INTEGER NOT NULL DEFAULT 0 CHECK (is_hidden IN (0, 1))"
+
+# Columns added after the first release. Older databases get them on connect.
+ADDED_COLUMNS = {
+    "issues": {"is_hidden": HIDDEN_FLAG},
+    "posts": {"is_hidden": HIDDEN_FLAG},
+    "appeals": {
+        "decision_id": "INTEGER REFERENCES moderation_decisions(decision_id)",
+        "reviewed_by": "INTEGER REFERENCES users(user_id)",
+        "outcome_note": "TEXT",
+        "reviewed_at": "TEXT",
+    },
+}
+
+HIDEABLE_TABLES = {"issue_id": "issues", "post_id": "posts"}
+MODERATOR_ROLES = ("moderator", "administrator")
+NOW = "strftime('%Y-%m-%d %H:%M:%f', 'now')"
 
 
 # Next number in the shared timeline order (clock times can tie, this cannot)
@@ -127,7 +156,25 @@ def connect(path=DB_PATH):
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(SCHEMA)
+    upgrade_schema(conn)
     return conn
+
+
+def upgrade_schema(conn):
+    for table, columns in ADDED_COLUMNS.items():
+        add_missing_columns(conn, table, columns)
+    conn.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS one_appeal_per_decision "
+        "ON appeals (decision_id)"
+    )
+    conn.commit()
+
+
+def add_missing_columns(conn, table, columns):
+    existing = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+    for name, definition in columns.items():
+        if name not in existing:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
 
 
 def get_db():
@@ -470,6 +517,137 @@ def list_appeals(conn, user_id=None):
         params.append(user_id)
     sql += " ORDER BY created_at DESC, appeal_id DESC"
     return [dict(row) for row in conn.execute(sql, params)]
+
+
+def require_moderator(conn, user_id):
+    user = conn.execute(
+        "SELECT account_type FROM users WHERE user_id = ?", (user_id,)
+    ).fetchone()
+    if user is None or user["account_type"] not in MODERATOR_ROLES:
+        raise PermissionError("only moderators and administrators can do this")
+
+
+def require_visible_row(conn, column, row_id):
+    table = HIDEABLE_TABLES[column]
+    row = conn.execute(
+        f"SELECT is_hidden FROM {table} WHERE {column} = ?", (row_id,)
+    ).fetchone()
+    if row is None:
+        raise ValueError(f"{column} {row_id} not found")
+    if row["is_hidden"]:
+        raise ValueError(f"{column} {row_id} is already hidden")
+
+
+def set_hidden(conn, column, row_id, hidden):
+    table = HIDEABLE_TABLES[column]
+    conn.execute(
+        f"UPDATE {table} SET is_hidden = ? WHERE {column} = ?", (int(hidden), row_id)
+    )
+
+
+def hide_issue(conn, moderator_id, issue_id, rule_number, reason):
+    decision = {"moderator_id": moderator_id, "issue_id": issue_id,
+                "rule_number": rule_number, "reason": reason}
+    return hide_content(conn, "issue_id", decision)
+
+
+def hide_post(conn, moderator_id, post_id, rule_number, reason):
+    decision = {"moderator_id": moderator_id, "post_id": post_id,
+                "rule_number": rule_number, "reason": reason}
+    return hide_content(conn, "post_id", decision)
+
+
+def hide_content(conn, column, decision):
+    require_moderator(conn, decision["moderator_id"])
+    require_visible_row(conn, column, decision[column])
+    with conn:
+        cur = conn.execute(
+            f"INSERT INTO moderation_decisions (moderator_id, {column}, rule_number, "
+            f"reason) VALUES (:moderator_id, :{column}, :rule_number, :reason)",
+            decision,
+        )
+        set_hidden(conn, column, decision[column], True)
+    return cur.lastrowid
+
+
+def list_decisions(conn):
+    rows = conn.execute(
+        "SELECT * FROM moderation_decisions "
+        "ORDER BY created_at DESC, decision_id DESC"
+    )
+    return [dict(row) for row in rows]
+
+
+def appeal_decision(conn, user_id, decision_id, reason):
+    target = find_decision_target(conn, decision_id)
+    if target["author_id"] != user_id:
+        raise PermissionError("only the author of the content can appeal")
+    with conn:
+        cur = conn.execute(
+            "INSERT INTO appeals (user_id, issue_id, reason, decision_id) "
+            "VALUES (?, ?, ?, ?)",
+            (user_id, target["issue_id"], reason, decision_id),
+        )
+    return cur.lastrowid
+
+
+def find_decision_target(conn, decision_id):
+    target = conn.execute(
+        """
+        SELECT coalesce(issues.issue_id, posts.issue_id) AS issue_id,
+               coalesce(issues.user_id, posts.user_id) AS author_id
+        FROM moderation_decisions AS decisions
+        LEFT JOIN issues ON issues.issue_id = decisions.issue_id
+        LEFT JOIN posts ON posts.post_id = decisions.post_id
+        WHERE decisions.decision_id = ?""",
+        (decision_id,),
+    ).fetchone()
+    if target is None:
+        raise ValueError(f"decision {decision_id} not found")
+    return target
+
+
+def accept_appeal(conn, reviewer_id, appeal_id, note):
+    decision = find_open_appeal(conn, reviewer_id, appeal_id)
+    column = "issue_id" if decision["issue_id"] is not None else "post_id"
+    with conn:
+        record_review(conn, {"appeal_id": appeal_id, "reviewed_by": reviewer_id,
+                             "status": "accepted", "outcome_note": note})
+        set_hidden(conn, column, decision[column], False)
+
+
+def reject_appeal(conn, reviewer_id, appeal_id, note):
+    find_open_appeal(conn, reviewer_id, appeal_id)
+    with conn:
+        record_review(conn, {"appeal_id": appeal_id, "reviewed_by": reviewer_id,
+                             "status": "rejected", "outcome_note": note})
+
+
+def find_open_appeal(conn, reviewer_id, appeal_id):
+    """Return the decision behind a pending appeal this reviewer may judge."""
+    require_moderator(conn, reviewer_id)
+    appeal = conn.execute(
+        "SELECT appeals.status, decisions.* FROM appeals "
+        "LEFT JOIN moderation_decisions AS decisions USING (decision_id) "
+        "WHERE appeals.appeal_id = ?",
+        (appeal_id,),
+    ).fetchone()
+    if appeal is None or appeal["decision_id"] is None:
+        raise ValueError(f"appeal {appeal_id} not found or not about a decision")
+    if appeal["moderator_id"] == reviewer_id:
+        raise PermissionError("moderators cannot review appeals against themselves")
+    if appeal["status"] != "pending":
+        raise ValueError(f"appeal {appeal_id} has already been reviewed")
+    return appeal
+
+
+def record_review(conn, review):
+    conn.execute(
+        f"UPDATE appeals SET status = :status, reviewed_by = :reviewed_by, "
+        f"outcome_note = :outcome_note, reviewed_at = {NOW} "
+        f"WHERE appeal_id = :appeal_id",
+        review,
+    )
 
 
 if __name__ == "__main__":
