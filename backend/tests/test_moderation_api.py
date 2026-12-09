@@ -8,6 +8,7 @@ from tests.helpers import auth_headers
 
 DECISIONS = "/api/moderation/decisions"
 APPEALS = "/api/moderation/appeals"
+REMOVED_ISSUES = "/api/issues/removed"
 
 
 @pytest.fixture
@@ -185,6 +186,52 @@ def test_appeal_returns_created(client, people, decision):
     response = client.post(APPEALS, json=body, headers=headers_of(people, "author"))
 
     assert response.status_code == 201
+    assert response.json()["appeal_id"]
+
+
+def test_resident_views_removed_issue_and_submits_appeal(
+    client, conn, people, issue, decision
+):
+    response = client.get(REMOVED_ISSUES, headers=headers_of(people, "author"))
+
+    assert response.status_code == 200
+    report = response.json()[0]
+    assert report["issue_id"] == issue
+    assert report["issue_title"] == "Road"
+    assert report["description"] == "Pothole"
+    assert report["rule_number"] == 1
+    assert report["moderator_comment"] == "Shows a phone number"
+    assert report["appeal_id"] is None
+
+    submission = client.post(
+        APPEALS,
+        json={"decision_id": decision, "reason": "This was a mistake."},
+        headers=headers_of(people, "author"),
+    )
+    assert submission.status_code == 201
+
+    report = client.get(
+        REMOVED_ISSUES, headers=headers_of(people, "author")
+    ).json()[0]
+    assert report["appeal_id"] == submission.json()["appeal_id"]
+    assert report["appeal_status"] == "pending"
+    assert report["appeal_reason"] == "This was a mistake."
+    assert conn.execute("SELECT count(*) FROM appeals").fetchone()[0] == 1
+
+
+def test_resident_cannot_see_another_residents_removed_issues(
+    client, people, decision
+):
+    response = client.get(REMOVED_ISSUES, headers=headers_of(people, "other"))
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_only_residents_can_view_their_removed_issues(client, people):
+    response = client.get(REMOVED_ISSUES, headers=headers_of(people, "mod"))
+
+    assert response.status_code == 403
 
 
 def test_only_the_author_can_appeal(client, people, decision):
