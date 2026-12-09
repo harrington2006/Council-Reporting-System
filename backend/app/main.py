@@ -237,7 +237,8 @@ def require_discussion_issue(conn, issue_id: int):
 def get_comments(issue_id: int, conn=Depends(db.get_db)):
     require_discussion_issue(conn, issue_id)
     posts = conn.execute(
-        "SELECT post_id, post_type, text FROM posts WHERE issue_id = ? ORDER BY seq",
+        "SELECT post_id, post_type, text FROM posts "
+        "WHERE issue_id = ? AND is_hidden = 0 ORDER BY seq",
         (issue_id,),
     )
     return [dict(post) for post in posts]

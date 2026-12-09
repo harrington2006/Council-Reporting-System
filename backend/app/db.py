@@ -309,7 +309,7 @@ def report_issue(
 
 # Story 3: search and filter issues
 def search_issues(conn, keyword="", category=None, status=None):
-    sql = "SELECT * FROM issues WHERE description LIKE ?"
+    sql = "SELECT * FROM issues WHERE is_hidden = 0 AND description LIKE ?"
     params = [f"%{keyword}%"]
     if category:
         sql += " AND category = ?"
