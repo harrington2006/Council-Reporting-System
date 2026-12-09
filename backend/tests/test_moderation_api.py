@@ -258,3 +258,25 @@ def test_reviewing_missing_appeal_is_not_found(client, people):
 
 def test_review_outcome_must_be_accepted_or_rejected(client, people, appeal):
     assert review(client, people, appeal, "maybe").status_code == 422
+
+
+def issue_ids_in_search(client):
+    return [found["issue_id"] for found in client.get("/api/issues/").json()]
+
+
+def test_hidden_issue_is_left_out_of_search(client, issue, decision):
+    assert issue not in issue_ids_in_search(client)
+
+
+def test_issue_returns_to_search_after_accepted_appeal(client, people, issue, appeal):
+    review(client, people, appeal, "accepted")
+
+    assert issue in issue_ids_in_search(client)
+
+
+def test_hidden_post_is_left_out_of_discussion(client, people, issue, post):
+    hide(client, people, {"post_id": post, "rule_number": 1, "reason": "Phone number"})
+
+    comments = client.get(f"/api/issues/{issue}/comments").json()
+
+    assert post not in [comment["post_id"] for comment in comments]
