@@ -144,6 +144,10 @@ MODERATOR_ROLES = ("moderator", "administrator")
 NOW = "strftime('%Y-%m-%d %H:%M:%f', 'now')"
 
 
+class NotFoundError(ValueError):
+    pass
+
+
 # Next number in the shared timeline order (clock times can tie, this cannot)
 NEXT_SEQ = """(SELECT coalesce(max(seq), 0) + 1 FROM
               (SELECT seq FROM posts UNION ALL SELECT seq FROM status_history))"""
@@ -533,7 +537,7 @@ def require_visible_row(conn, column, row_id):
         f"SELECT is_hidden FROM {table} WHERE {column} = ?", (row_id,)
     ).fetchone()
     if row is None:
-        raise ValueError(f"{column} {row_id} not found")
+        raise NotFoundError("Content not found.")
     if row["is_hidden"]:
         raise ValueError(f"{column} {row_id} is already hidden")
 
@@ -603,7 +607,7 @@ def find_decision_target(conn, decision_id):
         (decision_id,),
     ).fetchone()
     if target is None:
-        raise ValueError(f"decision {decision_id} not found")
+        raise NotFoundError("Decision not found.")
     return target
 
 
@@ -633,7 +637,7 @@ def find_open_appeal(conn, reviewer_id, appeal_id):
         (appeal_id,),
     ).fetchone()
     if appeal is None or appeal["decision_id"] is None:
-        raise ValueError(f"appeal {appeal_id} not found or not about a decision")
+        raise NotFoundError("Appeal not found.")
     if appeal["moderator_id"] == reviewer_id:
         raise PermissionError("moderators cannot review appeals against themselves")
     if appeal["status"] != "pending":

@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 
 from fastapi import FastAPI, APIRouter, HTTPException, Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, EmailStr, StringConstraints
+from pydantic import BaseModel, EmailStr, StringConstraints, model_validator
 
 from fastapi import File, Form, UploadFile
 
@@ -82,6 +82,7 @@ def require_role(*roles):
 resident_only = require_role("resident")
 # Council officers deal with responses, not moderation, so they don't see appeals.
 can_view_appeals = require_role("resident", "moderator", "administrator")
+moderators_only = require_role("moderator", "administrator")
 
 
 @auth_router.post("/register", status_code=201)
@@ -297,9 +298,83 @@ def get_appeals(user=Depends(can_view_appeals), conn=Depends(db.get_db)):
     return db.list_appeals(conn)
 
 
-@moderation_router.post("/appeals")
-async def submit_appeal():
-    raise HTTPException(status_code=501, detail="Not implemented")
+class DecisionIn(BaseModel):
+    issue_id: int | None = None
+    post_id: int | None = None
+    rule_number: Literal[1, 2, 3, 4]
+    reason: Text
+
+    @model_validator(mode="after")
+    def one_target(self):
+        if (self.issue_id is None) == (self.post_id is None):
+            raise ValueError("Choose either an issue or a post.")
+        return self
+
+
+class AppealIn(BaseModel):
+    decision_id: int
+    reason: Text
+
+
+class ReviewIn(BaseModel):
+    outcome: Literal["accepted", "rejected"]
+    note: Text
+
+
+REVIEWS = {"accepted": db.accept_appeal, "rejected": db.reject_appeal}
+
+
+def run_moderation(action, *args):
+    """Run a db moderation action, turning its errors into HTTP answers."""
+    try:
+        return action(*args)
+    except PermissionError:
+        raise HTTPException(status_code=403, detail="Your account cannot do this.")
+    except db.NotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error))
+    except (ValueError, sqlite3.IntegrityError):
+        raise HTTPException(status_code=409, detail="This has already been done.")
+
+
+@moderation_router.post("/decisions", status_code=201)
+def hide_content(
+    decision: DecisionIn, user=Depends(moderators_only), conn=Depends(db.get_db)
+):
+    if decision.issue_id is not None:
+        hide, target = db.hide_issue, decision.issue_id
+    else:
+        hide, target = db.hide_post, decision.post_id
+    decision_id = run_moderation(
+        hide, conn, user["user_id"], target, decision.rule_number, decision.reason
+    )
+    return {"decision_id": decision_id}
+
+
+@moderation_router.get("/decisions")
+def get_decisions(user=Depends(moderators_only), conn=Depends(db.get_db)):
+    return db.list_decisions(conn)
+
+
+@moderation_router.post("/appeals", status_code=201)
+def submit_appeal(
+    appeal: AppealIn, user=Depends(current_user), conn=Depends(db.get_db)
+):
+    appeal_id = run_moderation(
+        db.appeal_decision, conn, user["user_id"], appeal.decision_id, appeal.reason
+    )
+    return {"appeal_id": appeal_id}
+
+
+@moderation_router.patch("/appeals/{appeal_id}")
+def review_appeal(
+    appeal_id: int,
+    review: ReviewIn,
+    user=Depends(moderators_only),
+    conn=Depends(db.get_db),
+):
+    review_action = REVIEWS[review.outcome]
+    run_moderation(review_action, conn, user["user_id"], appeal_id, review.note)
+    return {"appeal_id": appeal_id, "status": review.outcome}
 
 
 # Council response routes
