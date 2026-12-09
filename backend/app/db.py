@@ -330,6 +330,32 @@ def add_post(conn, issue_id, user_id, post_type, text):
     conn.commit()
     return cur.lastrowid
 
+def list_removed_issues(conn, user_id):
+    rows = conn.execute(
+        """
+        SELECT decisions.decision_id, issues.issue_id,
+               issues.street_name AS issue_title, issues.description,
+               issues.category, issues.postcode, decisions.rule_number,
+               decisions.reason AS moderator_comment,
+               decisions.created_at AS removed_at,
+               appeals.appeal_id, appeals.status AS appeal_status,
+               appeals.reason AS appeal_reason,
+               appeals.outcome_note AS appeal_outcome_note,
+               appeals.created_at AS appeal_created_at,
+               appeals.reviewed_at AS appeal_reviewed_at
+        FROM moderation_decisions AS decisions
+        JOIN issues ON issues.issue_id = decisions.issue_id
+        LEFT JOIN appeals
+            ON appeals.decision_id = decisions.decision_id
+            AND appeals.user_id = ?
+        WHERE issues.user_id = ?
+          AND decisions.issue_id IS NOT NULL
+          AND (issues.is_hidden = 1 OR appeals.appeal_id IS NOT NULL)
+        ORDER BY decisions.created_at DESC, decisions.decision_id DESC""",
+        (user_id, user_id),
+    )
+    return [dict(row) for row in rows]
+
 
 # Story 5: council officer updates status, every change goes on the timeline
 def update_status(conn, issue_id, user_id, new_status):

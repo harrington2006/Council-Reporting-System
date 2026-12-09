@@ -200,6 +200,11 @@ async def create_issue(
     )
 
 
+@issue_router.get("/removed")
+def get_removed_issues(user=Depends(resident_only), conn=Depends(db.get_db)):
+    return db.list_removed_issues(conn, user["user_id"])
+
+
 @issue_router.get("/{issue_id}")
 async def get_issue(issue_id: int):
     raise HTTPException(status_code=501, detail="Not implemented")
