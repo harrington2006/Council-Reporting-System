@@ -2,6 +2,31 @@ import { authHeaders } from "../auth/auth-api.ts";
 import type { IssueCategory } from "@/types";
 
 export type AppealStatus = "pending" | "accepted" | "rejected";
+// "accepted" overturns the decision; "rejected" upholds it.
+export type AppealOutcome = Exclude<AppealStatus, "pending">;
+
+export type Appeal = {
+  appeal_id: number;
+  user_id: number;
+  issue_id: number;
+  decision_id: number | null;
+  reason: string;
+  status: AppealStatus;
+  created_at: string;
+  reviewed_by: number | null;
+  outcome_note: string | null;
+  reviewed_at: string | null;
+};
+
+export type ModerationDecision = {
+  decision_id: number;
+  moderator_id: number;
+  issue_id: number | null;
+  post_id: number | null;
+  rule_number: number;
+  reason: string;
+  created_at: string;
+};
 
 export type RemovedIssueReport = {
   decision_id: number;
@@ -54,6 +79,48 @@ export async function submitIssueAppeal(
   });
   if (!response.ok) {
     throw new Error(await errorMessage(response, "Could not submit the appeal."));
+  }
+  return response.json();
+}
+
+export async function getAppeals(signal?: AbortSignal): Promise<Appeal[]> {
+  const response = await fetch("/api/moderation/appeals", {
+    headers: authHeaders(),
+    signal,
+  });
+  if (!response.ok) {
+    throw new Error(await errorMessage(response, "Could not load appeals."));
+  }
+  return response.json();
+}
+
+export async function getModerationDecisions(
+  signal?: AbortSignal,
+): Promise<ModerationDecision[]> {
+  const response = await fetch("/api/moderation/decisions", {
+    headers: authHeaders(),
+    signal,
+  });
+  if (!response.ok) {
+    throw new Error(
+      await errorMessage(response, "Could not load moderation decisions."),
+    );
+  }
+  return response.json();
+}
+
+export async function reviewAppeal(
+  appealId: number,
+  outcome: AppealOutcome,
+  note: string,
+): Promise<{ appeal_id: number; status: AppealOutcome }> {
+  const response = await fetch(`/api/moderation/appeals/${appealId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ outcome, note }),
+  });
+  if (!response.ok) {
+    throw new Error(await errorMessage(response, "Could not review the appeal."));
   }
   return response.json();
 }

@@ -52,7 +52,7 @@ describe("AppealReviewCard", () => {
   });
 
   it("keeps the review buttons disabled until a note is written", () => {
-    expect(renderFor(5).match(/disabled=""/g)).toHaveLength(2);
+    expect(renderFor(5).match(/ disabled=""/g)).toHaveLength(2);
   });
 
   it("does not let a moderator review an appeal against their own decision", () => {
