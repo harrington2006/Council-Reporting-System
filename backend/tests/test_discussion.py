@@ -43,7 +43,12 @@ def test_posts_are_saved_in_order_on_their_issue_only(discussion):
         assert post["text"] == f"A demo {kind}"
         saved.append(post)
 
-    assert client.get(url).json() == saved
+    comments = client.get(url).json()
+    assert [comment["post_id"] for comment in comments] == [
+        post["post_id"] for post in saved
+    ]
+    assert comments[0]["author"] == "Test Resident"
+    assert comments[0]["account_type"] == "resident"
     assert client.get(other_url).json() == []
 
 

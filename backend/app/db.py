@@ -384,11 +384,20 @@ def update_status(conn, issue_id, user_id, new_status):
 def get_timeline(conn, issue_id):
     rows = conn.execute(
         """
-        SELECT seq, changed_at AS time, 'status' AS type,
-               coalesce(old_status || ' -> ', '') || new_status AS detail
-        FROM status_history WHERE issue_id = ?
+        SELECT h.seq, h.changed_at AS time, 'status' AS type,
+               coalesce(h.old_status || ' -> ', '') || h.new_status AS detail,
+               trim(u.first_name || ' ' || u.surname) AS actor,
+               u.account_type AS role
+        FROM status_history AS h
+        JOIN users AS u ON u.user_id = h.user_id
+        WHERE h.issue_id = ?
         UNION ALL
-        SELECT seq, created_at, post_type, text FROM posts WHERE issue_id = ?
+        SELECT p.seq, p.created_at, p.post_type, p.text,
+               trim(u.first_name || ' ' || u.surname) AS actor,
+               u.account_type AS role
+        FROM posts AS p
+        JOIN users AS u ON u.user_id = p.user_id
+        WHERE p.issue_id = ? AND p.is_hidden = 0
         ORDER BY seq""",
         (issue_id, issue_id),
     )

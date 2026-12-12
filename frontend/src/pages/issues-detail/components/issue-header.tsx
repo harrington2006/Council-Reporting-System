@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { ChevronRight, CircleHelp, Copy, ThumbsUp } from "lucide-react";
+import { ChevronRight, Copy, ThumbsUp } from "lucide-react";
 import { Link } from "react-router";
+import { useAuth } from "@/auth/use-auth";
+import { authHeaders } from "@/auth/auth-api";
 import StatusBadge from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { CATEGORY_LABELS } from "@/lib/constants/issues";
@@ -8,15 +10,40 @@ import { cn } from "cn";
 import type { IssueDetail } from "../mock-issue";
 import { formatLongDate } from "../format";
 
-// Voting and flagging only change local state for now; no requests are sent.
-export default function IssueHeader({ issue }: { issue: IssueDetail }) {
+export default function IssueHeader({
+  issue,
+  issueId,
+}: {
+  issue: IssueDetail;
+  issueId: string;
+}) {
+  const { user } = useAuth();
   const [hasVoted, setHasVoted] = useState(issue.hasVoted);
-  const [flagged, setFlagged] = useState(false);
-  const [showVoteHelp, setShowVoteHelp] = useState(false);
+  const [votes, setVotes] = useState(issue.votes);
+  const [voteError, setVoteError] = useState("");
+  const [voteUpdating, setVoteUpdating] = useState(false);
 
-  const votes = issue.votes + (hasVoted && !issue.hasVoted ? 1 : 0);
-  const votesLeft = issue.votesLeft - (hasVoted && !issue.hasVoted ? 1 : 0);
-  const canVote = hasVoted || votesLeft > 0;
+  async function toggleVote() {
+    if (voteUpdating) return;
+    setVoteUpdating(true);
+    setVoteError("");
+    try {
+      const response = await fetch(`/api/issues/${issueId}/votes`, {
+        method: hasVoted ? "DELETE" : "POST",
+        headers: authHeaders(),
+      });
+      if (!response.ok) throw new Error("Could not update your vote.");
+      const result: { votes: number; has_voted: boolean } = await response.json();
+      setVotes(result.votes);
+      setHasVoted(result.has_voted);
+    } catch (caught) {
+      setVoteError(
+        caught instanceof Error ? caught.message : "Could not update your vote.",
+      );
+    } finally {
+      setVoteUpdating(false);
+    }
+  }
 
   return (
     <header className="flex flex-col gap-4">
@@ -55,11 +82,11 @@ export default function IssueHeader({ issue }: { issue: IssueDetail }) {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setFlagged(true)}
-            disabled={flagged}
+            disabled
+            title="Duplicate flagging is not available yet."
           >
             <Copy />
-            {flagged ? "Flagged for review" : "Flag possible duplicate"}
+            Flag possible duplicate
           </Button>
         </div>
       </div>
@@ -73,32 +100,21 @@ export default function IssueHeader({ issue }: { issue: IssueDetail }) {
             />
             {votes} {votes === 1 ? "vote" : "votes"}
           </span>
-          <Button
-            variant={hasVoted ? "secondary" : "outline"}
-            size="sm"
-            aria-pressed={hasVoted}
-            disabled={!canVote}
-            onClick={() => setHasVoted((voted) => !voted)}
-          >
-            {hasVoted ? "Remove vote" : "Vote for issue"}
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="How voting works"
-            aria-expanded={showVoteHelp}
-            onClick={() => setShowVoteHelp((open) => !open)}
-          >
-            <CircleHelp />
-          </Button>
+          {user?.role === "resident" && (
+            <Button
+              variant={hasVoted ? "secondary" : "outline"}
+              size="sm"
+              aria-pressed={hasVoted}
+              disabled={voteUpdating}
+              onClick={() => void toggleVote()}
+            >
+              {hasVoted ? "Remove vote" : "Vote for issue"}
+            </Button>
+          )}
         </div>
-        <p className="text-xs text-muted-foreground">
-          {votesLeft} of {issue.voteAllowance} votes left
-        </p>
-        {showVoteHelp && (
-          <p className="max-w-xs rounded-md border bg-card p-3 text-right text-xs text-muted-foreground">
-            Each resident has {issue.voteAllowance} votes to spend on the issues
-            that matter most to them. Removing a vote gives it back.
+        {voteError && (
+          <p role="alert" className="text-xs text-destructive">
+            {voteError}
           </p>
         )}
       </div>

@@ -25,7 +25,7 @@ export default function IssueCard({ issue }: { issue: IssueSummary }) {
           <h2 className="text-base font-semibold leading-snug tracking-tight group-hover:text-primary">
             {/* after:inset-0 stretches this link over the whole card: one tab stop, whole card clickable */}
             <Link
-              to={`/issues/${issue.issue_id}`}
+              to={`/issues-detail/${issue.issue_id}`}
               className="after:absolute after:inset-0 focus-visible:outline-none"
             >
               {issue.street_name}

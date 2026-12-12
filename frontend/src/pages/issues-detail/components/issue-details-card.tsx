@@ -44,13 +44,22 @@ export default function IssueDetailsCard({ issue }: { issue: IssueDetail }) {
           ) : (
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {issue.photos.map((photo) => (
-                // Placeholder tile until real photo URLs come from the API.
                 <li
                   key={photo.id}
-                  className="flex aspect-square flex-col items-center justify-center gap-2 rounded-lg bg-linear-to-br from-muted to-muted-foreground/20 p-3 text-center text-xs text-muted-foreground ring-1 ring-foreground/10"
+                  className="flex aspect-square flex-col items-center justify-center gap-2 overflow-hidden rounded-lg bg-linear-to-br from-muted to-muted-foreground/20 p-3 text-center text-xs text-muted-foreground ring-1 ring-foreground/10"
                 >
-                  <ImageIcon className="size-6" aria-hidden />
-                  {photo.caption}
+                  {photo.url ? (
+                    <img
+                      src={photo.url}
+                      alt={photo.caption}
+                      className="size-full object-cover"
+                    />
+                  ) : (
+                    <>
+                      <ImageIcon className="size-6" aria-hidden />
+                      {photo.caption}
+                    </>
+                  )}
                 </li>
               ))}
             </ul>

@@ -4,6 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ROLE_LABELS } from "@/lib/constants/roles";
+import { authHeaders } from "@/auth/auth-api";
+import { useAuth } from "@/auth/use-auth";
 import { cn } from "cn";
 import {
   CONTRIBUTION_TYPES,
@@ -31,32 +33,58 @@ const TYPE_STYLES: Record<ContributionType, string> = {
 
 type Filter = "all" | ContributionType;
 
-// New posts are only kept in local state for now; nothing is sent to the API.
-export default function DiscussionCard({ initial }: { initial: Contribution[] }) {
+export default function DiscussionCard({
+  initial,
+  issueId,
+}: {
+  initial: Contribution[];
+  issueId: string;
+}) {
+  const { user } = useAuth();
   const [contributions, setContributions] = useState(initial);
   const [type, setType] = useState<ContributionType>("proposal");
   const [text, setText] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const [submitError, setSubmitError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const visible =
     filter === "all" ? contributions : contributions.filter((c) => c.type === filter);
 
-  function addContribution(event: FormEvent<HTMLFormElement>) {
+  async function addContribution(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = text.trim();
-    if (!trimmed) return;
-    setContributions((current) => [
-      {
-        id: Date.now(),
-        type,
-        author: "You",
-        role: "resident",
-        text: trimmed,
-        createdAt: new Date().toISOString(),
-      },
-      ...current,
-    ]);
-    setText("");
+    if (!trimmed || submitting) return;
+    setSubmitting(true);
+    setSubmitError("");
+    try {
+      const response = await fetch(`/api/issues/${issueId}/comments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify({ post_type: type, text: trimmed }),
+      });
+      if (!response.ok) throw new Error("Could not post your contribution.");
+      const post: { post_id: number; post_type: ContributionType; text: string } =
+        await response.json();
+      setContributions((current) => [
+        {
+          id: post.post_id,
+          type: post.post_type,
+          author: "You",
+          role: "resident",
+          text: post.text,
+          createdAt: new Date().toISOString(),
+        },
+        ...current,
+      ]);
+      setText("");
+    } catch (caught) {
+      setSubmitError(
+        caught instanceof Error ? caught.message : "Could not post your contribution.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -71,51 +99,68 @@ export default function DiscussionCard({ initial }: { initial: Contribution[] })
       </CardHeader>
 
       <CardContent className="flex flex-col gap-4">
-        <form
-          onSubmit={addContribution}
-          className="flex flex-col gap-3 rounded-lg border p-4"
-          aria-labelledby="add-contribution-heading"
-        >
-          <h3 id="add-contribution-heading" className="font-semibold">
-            Add to the discussion
-          </h3>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <div className="flex flex-col gap-1.5 sm:w-40">
-              <label htmlFor="contribution-type">Contribution type</label>
-              <select
-                id="contribution-type"
-                value={type}
-                onChange={(event) => setType(event.target.value as ContributionType)}
-                className="h-8 rounded-lg border bg-background px-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                {CONTRIBUTION_TYPES.map((value) => (
-                  <option key={value} value={value}>
-                    {TYPE_LABELS[value]}
-                  </option>
-                ))}
-              </select>
+        {user?.role === "resident" && (
+          <form
+            onSubmit={addContribution}
+            className="flex flex-col gap-3 rounded-lg border p-4"
+            aria-labelledby="add-contribution-heading"
+          >
+            <h3 id="add-contribution-heading" className="font-semibold">
+              Add to the discussion
+            </h3>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <div className="flex flex-col gap-1.5 sm:w-40">
+                <label htmlFor="contribution-type">Contribution type</label>
+                <select
+                  id="contribution-type"
+                  value={type}
+                  onChange={(event) =>
+                    setType(event.target.value as ContributionType)
+                  }
+                  className="h-8 rounded-lg border bg-background px-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  {CONTRIBUTION_TYPES.map((value) => (
+                    <option key={value} value={value}>
+                      {TYPE_LABELS[value]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex flex-1 flex-col gap-1.5">
+                <label htmlFor="contribution-text">Your contribution</label>
+                <textarea
+                  id="contribution-text"
+                  rows={3}
+                  maxLength={MAX_LENGTH}
+                  value={text}
+                  onChange={(event) => setText(event.target.value)}
+                  placeholder="Share a useful question, piece of evidence, concern or proposal."
+                  aria-describedby="contribution-count"
+                  className="resize-y rounded-lg border bg-background p-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                />
+                <p
+                  id="contribution-count"
+                  className="text-right text-xs text-muted-foreground"
+                >
+                  {text.length.toLocaleString("en-GB")}/
+                  {MAX_LENGTH.toLocaleString("en-GB")}
+                </p>
+              </div>
             </div>
-            <div className="flex flex-1 flex-col gap-1.5">
-              <label htmlFor="contribution-text">Your contribution</label>
-              <textarea
-                id="contribution-text"
-                rows={3}
-                maxLength={MAX_LENGTH}
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-                placeholder="Share a useful question, piece of evidence, concern or proposal."
-                aria-describedby="contribution-count"
-                className="resize-y rounded-lg border bg-background p-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-              />
-              <p id="contribution-count" className="text-right text-xs text-muted-foreground">
-                {text.length.toLocaleString("en-GB")}/{MAX_LENGTH.toLocaleString("en-GB")}
+            <Button
+              type="submit"
+              className="self-end"
+              disabled={!text.trim() || submitting}
+            >
+              {submitting ? "Posting…" : "Post contribution"}
+            </Button>
+            {submitError && (
+              <p role="alert" className="text-sm text-destructive">
+                {submitError}
               </p>
-            </div>
-          </div>
-          <Button type="submit" className="self-end" disabled={!text.trim()}>
-            Post contribution
-          </Button>
-        </form>
+            )}
+          </form>
+        )}
 
         <div
           role="group"

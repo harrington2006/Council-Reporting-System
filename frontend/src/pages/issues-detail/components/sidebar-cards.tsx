@@ -32,6 +32,16 @@ function CardHeading({ icon: Icon, children }: { icon: LucideIcon; children: str
 
 export function LocationCard({ issue }: { issue: IssueDetail }) {
   const { latitude: lat, longitude: lon } = issue;
+  if (lat == null || lon == null) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardHeading icon={MapPin}>Location</CardHeading>
+          <CardDescription>{issue.locationLabel}</CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
   const pad = 0.012;
   const bbox = [lon - pad * 1.6, lat - pad, lon + pad * 1.6, lat + pad].join(",");
   const src = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lon}`;
@@ -95,6 +105,10 @@ const TIMELINE_ICONS: Record<TimelineEvent["kind"], LucideIcon> = {
   duplicate_flagged: Link2,
   duplicate_confirmed: Link2,
   status: Activity,
+  proposal: MessageSquareText,
+  question: MessageSquareText,
+  evidence: MessageSquareText,
+  concern: MessageSquareText,
 };
 
 export function StatusTimelineCard({ issue }: { issue: IssueDetail }) {

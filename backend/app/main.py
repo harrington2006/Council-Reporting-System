@@ -1,3 +1,4 @@
+import os
 import sqlite3
 from datetime import datetime
 from typing import Annotated, Literal
@@ -7,11 +8,18 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, EmailStr, StringConstraints, model_validator
 
 from fastapi import File, Form, UploadFile
+from fastapi.staticfiles import StaticFiles
 
 from app import db
 from app.services.issues import ISSUE_CATEGORIES, create_issue_report
 
 app = FastAPI(title="CIVICLENS API")
+os.makedirs(db.UPLOAD_DIR, exist_ok=True)
+app.mount(
+    "/uploads",
+    StaticFiles(directory=db.UPLOAD_DIR),
+    name="uploads",
+)
 
 # Text with surrounding spaces removed; must not be blank.
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
@@ -207,13 +215,44 @@ def get_removed_issues(user=Depends(resident_only), conn=Depends(db.get_db)):
 
 
 @issue_router.get("/{issue_id}")
-async def get_issue(issue_id: int):
-    raise HTTPException(status_code=501, detail="Not implemented")
+def get_issue(issue_id: int, user=Depends(current_user), conn=Depends(db.get_db)):
+    row = conn.execute(
+        """
+        SELECT i.*, u.first_name, u.surname
+        FROM issues AS i
+        JOIN users AS u ON u.user_id = i.user_id
+        WHERE i.issue_id = ? AND i.is_hidden = 0
+        """,
+        (issue_id,),
+    ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Issue not found.")
+
+    issue = dict(row)
+    issue["reported_by"] = f"{issue.pop('first_name')} {issue.pop('surname')}".strip()
+    issue["votes"] = conn.execute(
+        "SELECT COUNT(*) AS count FROM votes WHERE issue_id = ?", (issue_id,)
+    ).fetchone()["count"]
+    issue["has_voted"] = (
+        conn.execute(
+            "SELECT 1 FROM votes WHERE issue_id = ? AND user_id = ?",
+            (issue_id, user["user_id"]),
+        ).fetchone()
+        is not None
+    )
+    issue["timeline"] = db.get_timeline(conn, issue_id)
+    return issue
 
 
 @issue_router.get("/{issue_id}/timeline")
-async def get_issue_timeline(issue_id: int):
-    raise HTTPException(status_code=501, detail="Not implemented")
+def get_issue_timeline(issue_id: int, conn=Depends(db.get_db)):
+    issue = conn.execute(
+        "SELECT 1 FROM issues WHERE issue_id = ? AND is_hidden = 0",
+        (issue_id,),
+    ).fetchone()
+    if issue is None:
+        raise HTTPException(status_code=404, detail="Issue not found.")
+    return db.get_timeline(conn, issue_id)
 
 
 # Discussion routes
@@ -228,7 +267,7 @@ class DiscussionPostIn(BaseModel):
 
 def require_discussion_issue(conn, issue_id: int):
     issue = conn.execute(
-        "SELECT 1 FROM issues WHERE issue_id = ?", (issue_id,)
+        "SELECT 1 FROM issues WHERE issue_id = ? AND is_hidden = 0", (issue_id,)
     ).fetchone()
     if issue is None:
         raise HTTPException(status_code=404, detail="Issue not found.")
@@ -238,11 +277,22 @@ def require_discussion_issue(conn, issue_id: int):
 def get_comments(issue_id: int, conn=Depends(db.get_db)):
     require_discussion_issue(conn, issue_id)
     posts = conn.execute(
-        "SELECT post_id, post_type, text FROM posts "
-        "WHERE issue_id = ? AND is_hidden = 0 ORDER BY seq",
+        """
+        SELECT p.post_id, p.post_type, p.text, p.created_at,
+               u.first_name, u.surname, u.account_type
+        FROM posts AS p
+        JOIN users AS u ON u.user_id = p.user_id
+        WHERE p.issue_id = ? AND p.is_hidden = 0
+        ORDER BY p.seq
+        """,
         (issue_id,),
     )
-    return [dict(post) for post in posts]
+    result = []
+    for row in posts:
+        post = dict(row)
+        post["author"] = f"{post.pop('first_name')} {post.pop('surname')}".strip()
+        result.append(post)
+    return result
 
 
 @discussion_router.post("/{issue_id}/comments", status_code=201)
@@ -263,13 +313,44 @@ vote_router = APIRouter(prefix="/api/issues", tags=["Voting"])
 
 
 @vote_router.post("/{issue_id}/votes")
-async def vote_on_issue(issue_id: int):
-    raise HTTPException(status_code=501, detail="Not implemented")
-
+def vote_on_issue(
+    issue_id: int,
+    user=Depends(resident_only),
+    conn=Depends(db.get_db),
+):
+    issue = conn.execute(
+        "SELECT 1 FROM issues WHERE issue_id = ? AND is_hidden = 0",
+        (issue_id,),
+    ).fetchone()
+    if issue is None:
+        raise HTTPException(status_code=404, detail="Issue not found.")
+    db.cast_vote(conn, issue_id, user["user_id"])
+    return {
+        "votes": conn.execute(
+            "SELECT COUNT(*) AS count FROM votes WHERE issue_id = ?", (issue_id,)
+        ).fetchone()["count"],
+        "has_voted": True,
+    }
 
 @vote_router.delete("/{issue_id}/votes")
-async def remove_vote(issue_id: int):
-    raise HTTPException(status_code=501, detail="Not implemented")
+def remove_vote(
+    issue_id: int,
+    user=Depends(resident_only),
+    conn=Depends(db.get_db),
+):
+    issue = conn.execute(
+        "SELECT 1 FROM issues WHERE issue_id = ? AND is_hidden = 0",
+        (issue_id,),
+    ).fetchone()
+    if issue is None:
+        raise HTTPException(status_code=404, detail="Issue not found.")
+    db.remove_vote(conn, issue_id, user["user_id"])
+    return {
+        "votes": conn.execute(
+            "SELECT COUNT(*) AS count FROM votes WHERE issue_id = ?", (issue_id,)
+        ).fetchone()["count"],
+        "has_voted": False,
+    }
 
 
 # Moderation routes
