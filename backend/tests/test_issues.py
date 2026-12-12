@@ -116,3 +116,50 @@ def test_issues_can_be_filtered_by_category_and_status(client, conn):
 def test_invalid_issue_filter_is_rejected(client):
     assert client.get("/api/issues/", params={"category": "made-up"}).status_code == 422
     assert client.get("/api/issues/", params={"status": "made-up"}).status_code == 422
+
+
+def test_issue_detail_returns_the_reported_issue(client):
+    created = client.post("/api/issues/", data=payload()).json()
+
+    response = client.get(f"/api/issues/{created['issue_id']}")
+
+    assert response.status_code == 200
+    issue = response.json()
+    assert issue["issue_id"] == created["issue_id"]
+    assert issue["category"] == "pothole"
+    assert issue["street_name"] == "Wivenhoe Road"
+    assert issue["description"] == "A deep pothole near the bus stop."
+    assert issue["desired_outcome"] == "Please repair the road surface."
+    assert issue["status"] == "reported"
+    assert issue["created_at"]
+
+
+def test_issue_detail_rejects_an_unknown_issue(client):
+    response = client.get("/api/issues/999999")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Issue not found."}
+
+
+def test_issue_timeline_includes_status_changes_and_comments(client, conn):
+    created = client.post("/api/issues/", data=payload()).json()
+    issue_id = created["issue_id"]
+    officer_id = db.register(
+        conn,
+        "Demo",
+        "Officer",
+        "timeline.officer@example.com",
+        "unused",
+        "council_officer",
+    )
+    db.update_status(conn, issue_id, officer_id, "in_progress")
+    db.add_post(conn, issue_id, created["user_id"], "question", "Is a repair scheduled?")
+
+    response = client.get(f"/api/issues/{issue_id}/timeline")
+
+    assert response.status_code == 200
+    timeline = response.json()
+    assert [event["type"] for event in timeline] == ["status", "status", "question"]
+    assert timeline[0]["detail"] == "reported"
+    assert timeline[1]["detail"] == "reported -> in_progress"
+    assert timeline[2]["detail"] == "Is a repair scheduled?"
