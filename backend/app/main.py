@@ -1,4 +1,5 @@
 import sqlite3
+from datetime import datetime
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, APIRouter, HTTPException, Depends
@@ -207,11 +208,6 @@ def get_removed_issues(user=Depends(resident_only), conn=Depends(db.get_db)):
 
 @issue_router.get("/{issue_id}")
 async def get_issue(issue_id: int):
-    raise HTTPException(status_code=501, detail="Not implemented")
-
-
-@issue_router.patch("/{issue_id}")
-async def update_issue(issue_id: int):
     raise HTTPException(status_code=501, detail="Not implemented")
 
 
@@ -448,8 +444,70 @@ dashboard_router = APIRouter(prefix="/api/dashboard", tags=["Dashboard"])
 
 
 @dashboard_router.get("/")
-async def get_dashboard():
-    raise HTTPException(status_code=501, detail="Not implemented")
+def get_dashboard(conn=Depends(db.get_db)):
+    public_issues = conn.execute(
+        "SELECT * FROM issues WHERE is_hidden = 0"
+    ).fetchall()
+    issues = [dict(issue) for issue in public_issues]
+    unresolved = [
+        issue
+        for issue in issues
+        if issue["status"] not in {"resolved", "closed"}
+    ]
+    resolved_count = len(issues) - len(unresolved)
+
+    theme_rows = conn.execute(
+        """
+        SELECT category, COUNT(*) AS count
+        FROM issues
+        WHERE is_hidden = 0
+        GROUP BY category
+        ORDER BY count DESC, category ASC
+        """
+    ).fetchall()
+    themes = [
+        {"category": row["category"], "count": row["count"]}
+        for row in theme_rows
+    ]
+
+    response_rows = conn.execute(
+        """
+        SELECT i.issue_id, i.created_at,
+               MIN(r.created_at) AS first_response_at
+        FROM issues i
+        JOIN council_responses r ON r.issue_id = i.issue_id
+        WHERE i.is_hidden = 0
+        GROUP BY i.issue_id
+        """
+    ).fetchall()
+    response_days = []
+    for row in response_rows:
+        created = datetime.fromisoformat(str(row["created_at"]).replace(" ", "T"))
+        responded = datetime.fromisoformat(
+            str(row["first_response_at"]).replace(" ", "T")
+        )
+        response_days.append(max(0.0, (responded - created).total_seconds() / 86400))
+
+    average_response_days = (
+        round(sum(response_days) / len(response_days), 1)
+        if response_days
+        else None
+    )
+    unresolved_sorted = sorted(
+        unresolved,
+        key=lambda issue: issue["created_at"],
+        reverse=True,
+    )
+
+    return {
+        "total_reports": len(issues),
+        "unresolved_issues": len(unresolved),
+        "resolved_closed": resolved_count,
+        "average_response_days": average_response_days,
+        "themes": themes,
+        "issue_themes": themes,
+        "unresolved": unresolved_sorted[:5],
+    }
 
 
 # Proposal routes
