@@ -9,15 +9,19 @@ import { CATEGORY_LABELS } from "@/lib/constants/issues";
 import { cn } from "cn";
 import type { IssueDetail } from "../mock-issue";
 import { formatLongDate } from "../format";
+import FlagDuplicateForm from "./flag-duplicate-form";
 
 export default function IssueHeader({
   issue,
   issueId,
+  onDuplicateFlagged,
 }: {
   issue: IssueDetail;
   issueId: string;
+  onDuplicateFlagged: () => void;
 }) {
   const { user } = useAuth();
+  const [flagging, setFlagging] = useState(false);
   const [hasVoted, setHasVoted] = useState(issue.hasVoted);
   const [votes, setVotes] = useState(issue.votes);
   const [voteError, setVoteError] = useState("");
@@ -79,17 +83,30 @@ export default function IssueHeader({
 
         <div className="flex items-center gap-2">
           <StatusBadge status={issue.status} />
-          <Button
-            variant="outline"
-            size="sm"
-            disabled
-            title="Duplicate flagging is not available yet."
-          >
-            <Copy />
-            Flag possible duplicate
-          </Button>
+          {user && (
+            <Button
+              variant="outline"
+              size="sm"
+              aria-expanded={flagging}
+              onClick={() => setFlagging((open) => !open)}
+            >
+              <Copy />
+              Flag possible duplicate
+            </Button>
+          )}
         </div>
       </div>
+
+      {flagging && (
+        <FlagDuplicateForm
+          issueId={issue.id}
+          onCancel={() => setFlagging(false)}
+          onFlagged={() => {
+            setFlagging(false);
+            onDuplicateFlagged();
+          }}
+        />
+      )}
 
       <div className="flex flex-col items-end gap-1">
         <div className="flex items-center gap-2">

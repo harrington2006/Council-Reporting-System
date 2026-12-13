@@ -20,6 +20,7 @@ import {
   type Contribution,
   type ContributionType,
   type IssueDetail,
+  type LinkedIssue,
   type TimelineEvent,
 } from "./mock-issue";
 
@@ -36,10 +37,16 @@ type ApiIssue = {
   reported_by: string;
   votes: number;
   has_voted: boolean;
+  linked_issues: {
+    issue_id: number;
+    street_name: string;
+    status: "pending" | "confirmed";
+    reason: string;
+  }[];
   timeline: {
     seq: number;
     time: string;
-    type: "status" | ContributionType;
+    type: "status" | "duplicate_flagged" | "duplicate_confirmed" | ContributionType;
     detail: string;
     actor: string;
     role: Contribution["role"];
@@ -109,6 +116,23 @@ function IssueDetailForId({ issueId }: { issueId: string }) {
 
         const timeline: TimelineEvent[] = apiIssue.timeline.map((event) => {
           const createdAt = toIsoDate(event.time);
+          if (
+            event.type === "duplicate_flagged" ||
+            event.type === "duplicate_confirmed"
+          ) {
+            return {
+              id: event.seq,
+              kind: event.type,
+              title:
+                event.type === "duplicate_flagged"
+                  ? "Possible duplicate flagged"
+                  : "Duplicate confirmed",
+              actor: event.actor,
+              role: event.role,
+              note: event.detail,
+              createdAt,
+            };
+          }
           if (event.type === "status") {
             const reported = event.detail === "reported";
             return {
@@ -157,7 +181,12 @@ function IssueDetailForId({ issueId }: { issueId: string }) {
             : [],
           votes: apiIssue.votes,
           hasVoted: apiIssue.has_voted,
-          linkedIssues: [],
+          linkedIssues: apiIssue.linked_issues.map((link): LinkedIssue => ({
+            id: link.issue_id,
+            title: `Issue #${link.issue_id} · ${link.street_name}`,
+            state: link.status === "confirmed" ? "confirmed" : "possible",
+            note: link.reason,
+          })),
           timeline,
           contributions: [],
         });
@@ -192,7 +221,11 @@ function IssueDetailForId({ issueId }: { issueId: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <IssueHeader issue={issue} issueId={issueId} />
+      <IssueHeader
+        issue={issue}
+        issueId={issueId}
+        onDuplicateFlagged={() => setVersion((current) => current + 1)}
+      />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex flex-col gap-6">

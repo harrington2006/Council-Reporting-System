@@ -241,6 +241,7 @@ def get_issue(issue_id: int, user=Depends(current_user), conn=Depends(db.get_db)
         is not None
     )
     issue["timeline"] = db.get_timeline(conn, issue_id)
+    issue["linked_issues"] = db.get_linked_issues(conn, issue_id)
     return issue
 
 
@@ -475,6 +476,68 @@ def review_appeal(
     return {"appeal_id": appeal_id, "status": review.outcome}
 
 
+# Duplicate routes (story #28018)
+
+duplicate_router = APIRouter(prefix="/api/duplicates", tags=["Duplicates"])
+# Matches who can open the Duplicates page; only moderators can review.
+can_view_duplicates = require_role("moderator", "council_officer", "administrator")
+
+
+class DuplicateFlagIn(BaseModel):
+    issue_id: int
+    duplicate_of: int
+    reason: Text
+
+    @model_validator(mode="after")
+    def different_issues(self):
+        if self.issue_id == self.duplicate_of:
+            raise ValueError("An issue cannot be a duplicate of itself.")
+        return self
+
+
+class DuplicateReviewIn(BaseModel):
+    outcome: Literal["confirmed", "rejected"]
+
+
+DUPLICATE_REVIEWS = {
+    "confirmed": db.confirm_duplicate,
+    "rejected": db.reject_duplicate,
+}
+
+
+@duplicate_router.post("/", status_code=201)
+def flag_duplicate(
+    flag: DuplicateFlagIn, user=Depends(current_user), conn=Depends(db.get_db)
+):
+    flag_id = run_moderation(
+        db.flag_duplicate,
+        conn,
+        user["user_id"],
+        flag.issue_id,
+        flag.duplicate_of,
+        flag.reason,
+    )
+    return {"flag_id": flag_id, "status": "pending"}
+
+
+@duplicate_router.get("/")
+def get_duplicate_flags(user=Depends(can_view_duplicates), conn=Depends(db.get_db)):
+    return db.list_duplicate_flags(conn)
+
+
+@duplicate_router.patch("/{flag_id}")
+def review_duplicate(
+    flag_id: int,
+    review: DuplicateReviewIn,
+    user=Depends(moderators_only),
+    conn=Depends(db.get_db),
+):
+    run_moderation(
+        DUPLICATE_REVIEWS[review.outcome], conn, user["user_id"], flag_id
+    )
+    return {"flag_id": flag_id, "status": review.outcome}
+
+
 # Council response routes
 
 response_router = APIRouter(prefix="/api/issues", tags=["Council Responses"])
@@ -641,6 +704,7 @@ app.include_router(issue_router)
 app.include_router(discussion_router)
 app.include_router(vote_router)
 app.include_router(moderation_router)
+app.include_router(duplicate_router)
 app.include_router(response_router)
 app.include_router(dashboard_router)
 app.include_router(proposal_router)

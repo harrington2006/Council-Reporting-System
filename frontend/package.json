@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "test": "node --test tests/submit-proposal.test.ts tests/submit-council-response.test.ts tests/get-council-responses.test.ts tests/search-proposals.test.ts tests/auth-api.test.ts tests/review-appeal.test.ts tests/update-issue-status.test.ts && vitest run tests/apply-issue-filters.test.ts tests/council-response-form.test.tsx tests/appeal-review-card.test.tsx tests/council-responses-card.test.tsx tests/status-control.test.tsx tests/format-status-change.test.ts",
+    "test": "node --test tests/submit-proposal.test.ts tests/submit-council-response.test.ts tests/get-council-responses.test.ts tests/search-proposals.test.ts tests/auth-api.test.ts tests/review-appeal.test.ts tests/update-issue-status.test.ts tests/duplicates.test.ts && vitest run tests/apply-issue-filters.test.ts tests/council-response-form.test.tsx tests/appeal-review-card.test.tsx tests/council-responses-card.test.tsx tests/status-control.test.tsx tests/format-status-change.test.ts tests/duplicate-review-card.test.tsx",
     "preview": "vite preview"
   },
   "dependencies": {

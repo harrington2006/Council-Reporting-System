@@ -123,6 +123,22 @@ CREATE TABLE IF NOT EXISTS moderation_decisions (
     created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now')),
     CHECK ((issue_id IS NULL) <> (post_id IS NULL))
 );
+
+CREATE TABLE IF NOT EXISTS duplicate_flags (
+    flag_id      INTEGER PRIMARY KEY,
+    issue_id     INTEGER NOT NULL REFERENCES issues(issue_id),
+    duplicate_of INTEGER NOT NULL REFERENCES issues(issue_id),
+    flagged_by   INTEGER NOT NULL REFERENCES users(user_id),
+    reason       TEXT NOT NULL CHECK (trim(reason) <> ''),
+    status       TEXT NOT NULL DEFAULT 'pending'
+                 CHECK (status IN ('pending','confirmed','rejected')),
+    reviewed_by  INTEGER REFERENCES users(user_id),
+    reviewed_at  TEXT,
+    seq          INTEGER NOT NULL,
+    review_seq   INTEGER,
+    created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now')),
+    CHECK (issue_id <> duplicate_of)
+);
 """
 
 HIDDEN_FLAG = "INTEGER NOT NULL DEFAULT 0 CHECK (is_hidden IN (0, 1))"
@@ -150,7 +166,9 @@ class NotFoundError(ValueError):
 
 # Next number in the shared timeline order (clock times can tie, this cannot)
 NEXT_SEQ = """(SELECT coalesce(max(seq), 0) + 1 FROM
-              (SELECT seq FROM posts UNION ALL SELECT seq FROM status_history))"""
+              (SELECT seq FROM posts UNION ALL SELECT seq FROM status_history
+               UNION ALL SELECT seq FROM duplicate_flags
+               UNION ALL SELECT review_seq FROM duplicate_flags))"""
 
 
 def connect(path=DB_PATH):
@@ -398,8 +416,26 @@ def get_timeline(conn, issue_id):
         FROM posts AS p
         JOIN users AS u ON u.user_id = p.user_id
         WHERE p.issue_id = ? AND p.is_hidden = 0
+        UNION ALL
+        SELECT f.seq, f.created_at, 'duplicate_flagged',
+               'Issue #' || f.issue_id || ' may be a duplicate of issue #'
+               || f.duplicate_of,
+               trim(u.first_name || ' ' || u.surname) AS actor,
+               u.account_type AS role
+        FROM duplicate_flags AS f
+        JOIN users AS u ON u.user_id = f.flagged_by
+        WHERE ? IN (f.issue_id, f.duplicate_of)
+        UNION ALL
+        SELECT f.review_seq, f.reviewed_at, 'duplicate_confirmed',
+               'Issue #' || f.issue_id || ' is a duplicate of issue #'
+               || f.duplicate_of,
+               trim(u.first_name || ' ' || u.surname) AS actor,
+               u.account_type AS role
+        FROM duplicate_flags AS f
+        JOIN users AS u ON u.user_id = f.reviewed_by
+        WHERE ? IN (f.issue_id, f.duplicate_of) AND f.status = 'confirmed'
         ORDER BY seq""",
-        (issue_id, issue_id),
+        (issue_id, issue_id, issue_id, issue_id),
     )
     return [dict(row) for row in rows]
 
@@ -688,6 +724,105 @@ def record_review(conn, review):
         review,
     )
 
+
+
+# Duplicates (story #28018): anyone signed in can flag a possible duplicate,
+# and a moderator confirms it before the two issues are linked.
+def flag_duplicate(conn, user_id, issue_id, duplicate_of, reason):
+    if issue_id == duplicate_of:
+        raise ValueError("an issue cannot be a duplicate of itself")
+    for target in (issue_id, duplicate_of):
+        row = conn.execute(
+            "SELECT 1 FROM issues WHERE issue_id = ? AND is_hidden = 0", (target,)
+        ).fetchone()
+        if row is None:
+            raise NotFoundError("Issue not found.")
+    open_flag = conn.execute(
+        """
+        SELECT 1 FROM duplicate_flags
+        WHERE status <> 'rejected'
+          AND ((issue_id = :a AND duplicate_of = :b)
+            OR (issue_id = :b AND duplicate_of = :a))""",
+        {"a": issue_id, "b": duplicate_of},
+    ).fetchone()
+    if open_flag is not None:
+        raise ValueError("these issues are already flagged as duplicates")
+    with conn:
+        cur = conn.execute(
+            "INSERT INTO duplicate_flags (issue_id, duplicate_of, flagged_by, "
+            f"reason, seq) VALUES (?, ?, ?, ?, {NEXT_SEQ})",
+            (issue_id, duplicate_of, user_id, reason),
+        )
+    return cur.lastrowid
+
+
+def list_duplicate_flags(conn, status="pending"):
+    """Flags with both issues described, oldest first so none wait too long."""
+    rows = conn.execute(
+        """
+        SELECT f.flag_id, f.issue_id, f.duplicate_of, f.reason, f.status,
+               f.created_at,
+               trim(u.first_name || ' ' || u.surname) AS flagged_by,
+               issue.street_name AS issue_street,
+               issue.description AS issue_description,
+               original.street_name AS original_street,
+               original.description AS original_description
+        FROM duplicate_flags AS f
+        JOIN users AS u ON u.user_id = f.flagged_by
+        JOIN issues AS issue ON issue.issue_id = f.issue_id
+        JOIN issues AS original ON original.issue_id = f.duplicate_of
+        WHERE f.status = ? AND issue.is_hidden = 0 AND original.is_hidden = 0
+        ORDER BY f.created_at, f.flag_id""",
+        (status,),
+    )
+    return [dict(row) for row in rows]
+
+
+def confirm_duplicate(conn, reviewer_id, flag_id):
+    find_open_flag(conn, reviewer_id, flag_id)
+    with conn:
+        conn.execute(
+            "UPDATE duplicate_flags SET status = 'confirmed', reviewed_by = ?, "
+            f"reviewed_at = {NOW}, review_seq = {NEXT_SEQ} WHERE flag_id = ?",
+            (reviewer_id, flag_id),
+        )
+
+
+def reject_duplicate(conn, reviewer_id, flag_id):
+    find_open_flag(conn, reviewer_id, flag_id)
+    with conn:
+        conn.execute(
+            "UPDATE duplicate_flags SET status = 'rejected', reviewed_by = ?, "
+            f"reviewed_at = {NOW} WHERE flag_id = ?",
+            (reviewer_id, flag_id),
+        )
+
+
+def find_open_flag(conn, reviewer_id, flag_id):
+    require_moderator(conn, reviewer_id)
+    flag = conn.execute(
+        "SELECT status FROM duplicate_flags WHERE flag_id = ?", (flag_id,)
+    ).fetchone()
+    if flag is None:
+        raise NotFoundError("Duplicate flag not found.")
+    if flag["status"] != "pending":
+        raise ValueError(f"duplicate flag {flag_id} has already been reviewed")
+
+
+def get_linked_issues(conn, issue_id):
+    """Other issues flagged or confirmed as duplicates of this one."""
+    rows = conn.execute(
+        """
+        SELECT other.issue_id, other.street_name, f.status, f.reason
+        FROM duplicate_flags AS f
+        JOIN issues AS other ON other.issue_id =
+             CASE WHEN f.issue_id = :id THEN f.duplicate_of ELSE f.issue_id END
+        WHERE :id IN (f.issue_id, f.duplicate_of)
+          AND f.status <> 'rejected' AND other.is_hidden = 0
+        ORDER BY f.flag_id""",
+        {"id": issue_id},
+    )
+    return [dict(row) for row in rows]
 
 if __name__ == "__main__":
     if os.path.exists(DB_PATH):
