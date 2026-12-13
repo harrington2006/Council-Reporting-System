@@ -136,3 +136,16 @@ def test_stored_passwords_are_salted(conn):
 
     assert "same-password" not in stored
     assert stored[0] != stored[1]
+
+
+def test_get_user_returns_details_without_the_password(conn):
+    user_id = db.register(conn, "Amira", "Khan", "amira@example.com", "correct-horse")
+
+    user = db.get_user(conn, user_id)
+
+    assert user["email"] == "amira@example.com"
+    assert "password" not in user
+
+
+def test_get_user_returns_none_for_an_unknown_id(conn):
+    assert db.get_user(conn, 999) is None
