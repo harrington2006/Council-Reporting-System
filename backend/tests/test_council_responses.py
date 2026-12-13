@@ -99,3 +99,32 @@ def test_council_response_rejects_missing_issue(conn, officer):
             """,
             (999, officer, "Response", "Council", "Follow up"),
         )
+
+
+def save_response(conn, issue, officer, text):
+    return db.create_council_response(
+        conn, issue, officer, text, "Highways Department", "Schedule a repair."
+    )
+
+
+def test_council_responses_are_listed_oldest_first(conn, issue, officer):
+    first = save_response(conn, issue, officer, "Inspected.")
+    second = save_response(conn, issue, officer, "Repaired.")
+
+    listed = db.list_council_responses(conn, issue)
+
+    assert [row["response_id"] for row in listed] == [first, second]
+    assert "user_id" not in listed[0]
+
+
+def test_issue_without_council_responses_lists_nothing(conn, issue):
+    assert db.list_council_responses(conn, issue) == []
+
+
+def test_saved_council_response_can_be_fetched(conn, issue, officer):
+    response_id = save_response(conn, issue, officer, "Inspected.")
+
+    saved = db.get_council_response(conn, response_id)
+
+    assert saved["user_id"] == officer
+    assert saved["response"] == "Inspected."
