@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
+import ReportIssueDialog from "@/components/report-issue-dialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -90,7 +91,7 @@ const NAV_ITEMS: NavItem[] = [
 // isActive handles the logic for determining if a navigation link is active. if active, it'll add css styles.
 function isActive(path: string, pathname: string) {
   if (path === "/issues") {
-    return pathname.startsWith("/issues") && pathname !== "/issues/new";
+    return pathname.startsWith("/issues");
   }
   return pathname === path || pathname.startsWith(`${path}/`);
 }
@@ -109,6 +110,7 @@ export default function Navbar() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
 
   if (!user) return null;
 
@@ -170,16 +172,14 @@ export default function Navbar() {
 
         <div className="ml-auto flex items-center gap-2">
           {isResident && (
-            <Link
-              to="/issues/new"
-              className={cn(
-                buttonVariants({ size: "lg" }),
-                "hidden gap-2.5 text-base sm:inline-flex",
-              )}
+            <Button
+              size="lg"
+              className="hidden gap-2.5 text-base sm:inline-flex"
+              onClick={() => setReportOpen(true)}
             >
               <FilePlus2 className="size-5" />
               Report an issue
-            </Link>
+            </Button>
           )}
 
           <Button
@@ -250,17 +250,17 @@ export default function Navbar() {
             className="flex flex-col gap-2 px-3"
           >
             {isResident && (
-              <Link
-                to="/issues/new"
-                onClick={() => setMobileOpen(false)}
-                className={cn(
-                  buttonVariants({ size: "lg" }),
-                  "mb-2 gap-3 text-base",
-                )}
+              <Button
+                size="lg"
+                className="mb-2 gap-3 text-base"
+                onClick={() => {
+                  setMobileOpen(false);
+                  setReportOpen(true);
+                }}
               >
                 <FilePlus2 className="size-5" />
                 Report an issue
-              </Link>
+              </Button>
             )}
             {links.map(({ path, label, active, icon: Icon }) => (
               <Link
@@ -282,6 +282,10 @@ export default function Navbar() {
           </nav>
         </SheetContent>
       </Sheet>
+
+      {isResident && (
+        <ReportIssueDialog open={reportOpen} onOpenChange={setReportOpen} />
+      )}
     </header>
   );
 }
