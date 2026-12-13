@@ -91,6 +91,14 @@ def require_role(*roles):
     return check
 
 
+def require_issue(conn, issue_id: int, include_hidden=False):
+    sql = "SELECT 1 FROM issues WHERE issue_id = ?"
+    if not include_hidden:
+        sql += " AND is_hidden = 0"
+    if conn.execute(sql, (issue_id,)).fetchone() is None:
+        raise HTTPException(status_code=404, detail="Issue not found.")
+
+
 # Reporting issues, posting in discussions and submitting proposals.
 resident_only = require_role("resident")
 # Council officers deal with responses, not moderation, so they don't see appeals.
@@ -257,12 +265,7 @@ def get_issue(issue_id: int, user=Depends(current_user), conn=Depends(db.get_db)
 
 @issue_router.get("/{issue_id}/timeline")
 def get_issue_timeline(issue_id: int, conn=Depends(db.get_db)):
-    issue = conn.execute(
-        "SELECT 1 FROM issues WHERE issue_id = ? AND is_hidden = 0",
-        (issue_id,),
-    ).fetchone()
-    if issue is None:
-        raise HTTPException(status_code=404, detail="Issue not found.")
+    require_issue(conn, issue_id)
     return db.get_timeline(conn, issue_id)
 
 
@@ -291,17 +294,9 @@ class DiscussionPostIn(BaseModel):
     text: Text
 
 
-def require_discussion_issue(conn, issue_id: int):
-    issue = conn.execute(
-        "SELECT 1 FROM issues WHERE issue_id = ? AND is_hidden = 0", (issue_id,)
-    ).fetchone()
-    if issue is None:
-        raise HTTPException(status_code=404, detail="Issue not found.")
-
-
 @discussion_router.get("/{issue_id}/comments")
 def get_comments(issue_id: int, conn=Depends(db.get_db)):
-    require_discussion_issue(conn, issue_id)
+    require_issue(conn, issue_id)
     posts = conn.execute(
         """
         SELECT p.post_id, p.post_type, p.text, p.created_at,
@@ -328,7 +323,7 @@ def create_comment(
     user=Depends(resident_only),
     conn=Depends(db.get_db),
 ):
-    require_discussion_issue(conn, issue_id)
+    require_issue(conn, issue_id)
     post_id = db.add_post(conn, issue_id, user["user_id"], post.post_type, post.text)
     return {"post_id": post_id, **post.model_dump()}
 
@@ -344,12 +339,7 @@ def vote_on_issue(
     user=Depends(resident_only),
     conn=Depends(db.get_db),
 ):
-    issue = conn.execute(
-        "SELECT 1 FROM issues WHERE issue_id = ? AND is_hidden = 0",
-        (issue_id,),
-    ).fetchone()
-    if issue is None:
-        raise HTTPException(status_code=404, detail="Issue not found.")
+    require_issue(conn, issue_id)
     db.cast_vote(conn, issue_id, user["user_id"])
     return {
         "votes": conn.execute(
@@ -364,12 +354,7 @@ def remove_vote(
     user=Depends(resident_only),
     conn=Depends(db.get_db),
 ):
-    issue = conn.execute(
-        "SELECT 1 FROM issues WHERE issue_id = ? AND is_hidden = 0",
-        (issue_id,),
-    ).fetchone()
-    if issue is None:
-        raise HTTPException(status_code=404, detail="Issue not found.")
+    require_issue(conn, issue_id)
     db.remove_vote(conn, issue_id, user["user_id"])
     return {
         "votes": conn.execute(
@@ -582,11 +567,7 @@ class CouncilResponseIn(BaseModel):
 
 @response_router.get("/{issue_id}/responses")
 def get_responses(issue_id: int, conn=Depends(db.get_db)):
-    issue = conn.execute(
-        "SELECT 1 FROM issues WHERE issue_id = ?", (issue_id,)
-    ).fetchone()
-    if issue is None:
-        raise HTTPException(status_code=404, detail="Issue not found.")
+    require_issue(conn, issue_id, include_hidden=True)
 
     rows = conn.execute(
         """
@@ -608,11 +589,7 @@ def create_response(
     user=Depends(require_role("council_officer")),
     conn=Depends(db.get_db),
 ):
-    issue = conn.execute(
-        "SELECT 1 FROM issues WHERE issue_id = ?", (issue_id,)
-    ).fetchone()
-    if issue is None:
-        raise HTTPException(status_code=404, detail="Issue not found.")
+    require_issue(conn, issue_id, include_hidden=True)
 
     response_id = db.create_council_response(
         conn,
