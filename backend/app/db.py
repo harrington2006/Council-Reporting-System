@@ -126,10 +126,11 @@ CREATE TABLE IF NOT EXISTS moderation_decisions (
 """
 
 HIDDEN_FLAG = "INTEGER NOT NULL DEFAULT 0 CHECK (is_hidden IN (0, 1))"
+REVIEWED_FLAG = "INTEGER NOT NULL DEFAULT 0 CHECK (is_reviewed IN (0, 1))"
 
 # Columns added after the first release. Older databases get them on connect.
 ADDED_COLUMNS = {
-    "issues": {"is_hidden": HIDDEN_FLAG},
+    "issues": {"is_hidden": HIDDEN_FLAG, "is_reviewed": REVIEWED_FLAG},
     "posts": {"is_hidden": HIDDEN_FLAG},
     "appeals": {
         "decision_id": "INTEGER REFERENCES moderation_decisions(decision_id)",
@@ -318,6 +319,40 @@ def search_issues(conn, keyword="", category=None, status=None):
         sql += " AND status = ?"
         params.append(status)
     return [dict(row) for row in conn.execute(sql, params)]
+
+
+def list_moderation_queue(conn):
+    rows = conn.execute(
+        """
+        SELECT issue_id, user_id, category, description, street_name, postcode,
+               photo_path, status, created_at
+        FROM issues
+        WHERE is_hidden = 0 AND is_reviewed = 0
+        ORDER BY created_at ASC, issue_id ASC"""
+    )
+    return [dict(row) for row in rows]
+
+
+def mark_issue_compliant(conn, moderator_id, issue_id):
+    require_moderator(conn, moderator_id)
+    with conn:
+        updated = conn.execute(
+            "UPDATE issues SET is_reviewed = 1 "
+            "WHERE issue_id = ? AND is_hidden = 0 AND is_reviewed = 0",
+            (issue_id,),
+        )
+        if updated.rowcount:
+            return issue_id
+
+        issue = conn.execute(
+            "SELECT is_hidden, is_reviewed FROM issues WHERE issue_id = ?",
+            (issue_id,),
+        ).fetchone()
+        if issue is None:
+            raise NotFoundError("Issue not found.")
+        if issue["is_hidden"]:
+            raise ValueError("Issue is hidden.")
+        raise ValueError("Issue has already been reviewed.")
 
 
 # Story 4: add to an issue's discussion
