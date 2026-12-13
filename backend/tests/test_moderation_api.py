@@ -9,6 +9,8 @@ from tests.helpers import auth_headers
 DECISIONS = "/api/moderation/decisions"
 APPEALS = "/api/moderation/appeals"
 REMOVED_ISSUES = "/api/issues/removed"
+MODERATION_QUEUE = "/api/moderation/queue"
+COMPLIANT_REVIEWS = "/api/moderation/reviews"
 
 
 @pytest.fixture
@@ -104,6 +106,64 @@ def test_moderator_hides_issue_under_a_rule(client, conn, people, issue, who):
     assert response.status_code == 201
     assert response.json()["decision_id"]
     assert is_hidden(conn, issue)
+
+
+def test_compliant_review_leaves_queue_but_keeps_issue_public(
+    client, conn, people, issue
+):
+    moderator_headers = headers_of(people, "mod")
+    other_moderator_headers = headers_of(people, "mod2")
+    queue = client.get(MODERATION_QUEUE, headers=moderator_headers)
+
+    assert queue.status_code == 200
+    assert issue in [report["issue_id"] for report in queue.json()]
+
+    response = client.post(
+        COMPLIANT_REVIEWS,
+        json={"issue_id": issue},
+        headers=moderator_headers,
+    )
+
+    assert response.status_code == 201
+
+    refreshed_queue = client.get(
+        MODERATION_QUEUE, headers=other_moderator_headers
+    )
+    public_issues = client.get("/api/issues/")
+
+    assert refreshed_queue.status_code == 200
+    assert issue not in [report["issue_id"] for report in refreshed_queue.json()]
+    assert public_issues.status_code == 200
+    assert issue in [report["issue_id"] for report in public_issues.json()]
+    assert not is_hidden(conn, issue)
+
+
+@pytest.mark.parametrize("who", ["author", "officer"])
+def test_only_moderators_can_review_compliant_issues(
+    client, people, issue, who
+):
+    headers = headers_of(people, who)
+
+    assert client.get(MODERATION_QUEUE, headers=headers).status_code == 403
+    assert (
+        client.post(
+            COMPLIANT_REVIEWS,
+            json={"issue_id": issue},
+            headers=headers,
+        ).status_code
+        == 403
+    )
+
+
+def test_compliant_review_routes_require_login(client, issue):
+    assert client.get(MODERATION_QUEUE).status_code == 401
+    assert (
+        client.post(
+            COMPLIANT_REVIEWS,
+            json={"issue_id": issue},
+        ).status_code
+        == 401
+    )
 
 
 def test_moderator_hides_post(client, conn, people, post):
