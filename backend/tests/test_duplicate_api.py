@@ -111,6 +111,23 @@ def test_moderator_confirms_a_flag(client, conn, issues):
     assert client.get("/api/duplicates/", headers=moderator).json() == []
 
 
+def test_moderator_rejects_a_flag_without_linking_the_issues(client, conn, issues):
+    flag_id = flag(client, issues).json()["flag_id"]
+    moderator = auth_headers(conn, "moderator")
+
+    response = client.patch(
+        f"/api/duplicates/{flag_id}",
+        json={"outcome": "rejected"},
+        headers=moderator,
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"flag_id": flag_id, "status": "rejected"}
+    assert client.get("/api/duplicates/", headers=moderator).json() == []
+    detail = client.get(f"/api/issues/{issues[0]}").json()
+    assert detail["linked_issues"] == []
+
+
 def test_confirmed_link_shows_on_the_issue(client, conn, issues):
     flag_id = flag(client, issues).json()["flag_id"]
     client.patch(
