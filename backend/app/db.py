@@ -792,21 +792,8 @@ def record_review(conn, review):
 def flag_duplicate(conn, user_id, issue_id, duplicate_of, reason):
     if issue_id == duplicate_of:
         raise ValueError("an issue cannot be a duplicate of itself")
-    for target in (issue_id, duplicate_of):
-        row = conn.execute(
-            "SELECT 1 FROM issues WHERE issue_id = ? AND is_hidden = 0", (target,)
-        ).fetchone()
-        if row is None:
-            raise NotFoundError("Issue not found.")
-    open_flag = conn.execute(
-        """
-        SELECT 1 FROM duplicate_flags
-        WHERE status <> 'rejected'
-          AND ((issue_id = :a AND duplicate_of = :b)
-            OR (issue_id = :b AND duplicate_of = :a))""",
-        {"a": issue_id, "b": duplicate_of},
-    ).fetchone()
-    if open_flag is not None:
+    require_visible_issues(conn, issue_id, duplicate_of)
+    if already_flagged(conn, issue_id, duplicate_of):
         raise ValueError("these issues are already flagged as duplicates")
     with conn:
         cur = conn.execute(
@@ -815,6 +802,28 @@ def flag_duplicate(conn, user_id, issue_id, duplicate_of, reason):
             (issue_id, duplicate_of, user_id, reason),
         )
     return cur.lastrowid
+
+
+def require_visible_issues(conn, *issue_ids):
+    for issue_id in issue_ids:
+        row = conn.execute(
+            "SELECT 1 FROM issues WHERE issue_id = ? AND is_hidden = 0", (issue_id,)
+        ).fetchone()
+        if row is None:
+            raise NotFoundError("Issue not found.")
+
+
+def already_flagged(conn, issue_a, issue_b):
+    """True if the pair is pending or confirmed, in either direction."""
+    open_flag = conn.execute(
+        """
+        SELECT 1 FROM duplicate_flags
+        WHERE status <> 'rejected'
+          AND ((issue_id = :a AND duplicate_of = :b)
+            OR (issue_id = :b AND duplicate_of = :a))""",
+        {"a": issue_a, "b": issue_b},
+    ).fetchone()
+    return open_flag is not None
 
 
 def list_duplicate_flags(conn, status="pending"):
