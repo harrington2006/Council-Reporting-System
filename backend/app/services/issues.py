@@ -55,7 +55,7 @@ async def save_issue_photo(photo: UploadFile | None) -> str | None:
     return db.save_photo(BytesIO(contents), photo.filename)
 
 
-async def create_issue_report(
+def create_issue_report(
     conn,
     *,
     user_id: int,
@@ -64,35 +64,59 @@ async def create_issue_report(
     postcode: str,
     description: str,
     desired_outcome: str,
-    photo: UploadFile | None,
 ) -> dict:
-    """Create a report and remove its uploaded photo if persistence fails."""
+    """Validate and store a new issue report, returning the created row."""
     category, street_name, postcode, description, desired_outcome = (
         validate_issue_fields(
             category, street_name, postcode, description, desired_outcome
         )
     )
+    issue_id = db.report_issue(
+        conn,
+        user_id,
+        category,
+        description,
+        street_name,
+        postcode,
+        desired_outcome,
+    )
+    row = conn.execute("SELECT * FROM issues WHERE issue_id = ?", (issue_id,)).fetchone()
+    return dict(row)
+
+
+async def attach_issue_photo(
+    conn, *, issue_id: int, user_id: int, photo: UploadFile
+) -> dict:
+    """Attach a photo to an issue the resident reported, returning the updated row."""
+    issue = conn.execute(
+        "SELECT user_id, photo_path FROM issues WHERE issue_id = ? AND is_hidden = 0",
+        (issue_id,),
+    ).fetchone()
+    if issue is None:
+        raise HTTPException(status_code=404, detail="Issue not found.")
+    if issue["user_id"] != user_id:
+        raise HTTPException(
+            status_code=403, detail="You can only add a photo to your own report."
+        )
+    if issue["photo_path"]:
+        raise HTTPException(status_code=409, detail="This report already has a photo.")
+
     photo_path = await save_issue_photo(photo)
+    if photo_path is None:
+        raise HTTPException(status_code=422, detail="Choose a photo to upload.")
 
     try:
-        issue_id = db.report_issue(
-            conn,
-            user_id,
-            category,
-            description,
-            street_name,
-            postcode,
-            desired_outcome,
-            photo_path,
+        conn.execute(
+            "UPDATE issues SET photo_path = ? WHERE issue_id = ?",
+            (photo_path, issue_id),
         )
-        row = conn.execute(
-            "SELECT * FROM issues WHERE issue_id = ?", (issue_id,)
-        ).fetchone()
-        return dict(row)
+        conn.commit()
     except Exception:
-        if photo_path:
-            try:
-                os.remove(os.path.join(db.BACKEND_DIR, photo_path))
-            except OSError:
-                pass
+        try:
+            os.remove(os.path.join(db.BACKEND_DIR, photo_path))
+        except OSError:
+            pass
         raise
+
+    row = conn.execute("SELECT * FROM issues WHERE issue_id = ?", (issue_id,)).fetchone()
+    return dict(row)

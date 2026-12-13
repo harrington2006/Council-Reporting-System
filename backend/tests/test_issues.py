@@ -36,7 +36,7 @@ def payload(**overrides):
 
 
 def test_issue_is_created_and_linked_to_the_logged_in_resident(client):
-    response = client.post("/api/issues/", data=payload())
+    response = client.post("/api/issues/", json=payload())
     assert response.status_code == 201
     issue = response.json()
     assert issue["issue_id"] > 0
@@ -50,7 +50,7 @@ def test_issue_is_created_and_linked_to_the_logged_in_resident(client):
 def test_reporting_an_issue_needs_login(client, conn):
     del client.headers["Authorization"]
 
-    response = client.post("/api/issues/", data=payload())
+    response = client.post("/api/issues/", json=payload())
 
     assert response.status_code == 401
     assert db.search_issues(conn) == []
@@ -59,14 +59,14 @@ def test_reporting_an_issue_needs_login(client, conn):
 def test_only_residents_can_report_issues(client, conn):
     officer = auth_headers(conn, "council_officer")
 
-    response = client.post("/api/issues/", data=payload(), headers=officer)
+    response = client.post("/api/issues/", json=payload(), headers=officer)
 
     assert response.status_code == 403
     assert db.search_issues(conn) == []
 
 
 def test_issue_creates_initial_status_history(client, conn):
-    response = client.post("/api/issues/", data=payload())
+    response = client.post("/api/issues/", json=payload())
     issue_id = response.json()["issue_id"]
     history = conn.execute(
         "SELECT new_status FROM status_history WHERE issue_id = ?", (issue_id,)
@@ -77,22 +77,22 @@ def test_issue_creates_initial_status_history(client, conn):
 def test_missing_required_field_is_rejected(client, conn):
     data = payload()
     del data["desired_outcome"]
-    response = client.post("/api/issues/", data=data)
+    response = client.post("/api/issues/", json=data)
     assert response.status_code == 422
     assert conn.execute("SELECT count(*) FROM issues").fetchone()[0] == 0
 
 
 def test_invalid_category_is_rejected(client, conn):
-    response = client.post("/api/issues/", data=payload(category="made-up"))
+    response = client.post("/api/issues/", json=payload(category="made-up"))
     assert response.status_code == 422
     assert conn.execute("SELECT count(*) FROM issues").fetchone()[0] == 0
 
 
 def test_issues_can_be_filtered_by_category_and_status(client, conn):
-    first = client.post("/api/issues/", data=payload(category="pothole")).json()
+    first = client.post("/api/issues/", json=payload(category="pothole")).json()
     second = client.post(
         "/api/issues/",
-        data=payload(category="litter", description="Loose rubbish by the park."),
+        json=payload(category="litter", description="Loose rubbish by the park."),
     ).json()
     officer_id = db.register(
         conn,
@@ -119,7 +119,7 @@ def test_invalid_issue_filter_is_rejected(client):
 
 
 def test_issue_detail_returns_the_reported_issue(client):
-    created = client.post("/api/issues/", data=payload()).json()
+    created = client.post("/api/issues/", json=payload()).json()
 
     response = client.get(f"/api/issues/{created['issue_id']}")
 
@@ -142,7 +142,7 @@ def test_issue_detail_rejects_an_unknown_issue(client):
 
 
 def test_issue_timeline_includes_status_changes_and_comments(client, conn):
-    created = client.post("/api/issues/", data=payload()).json()
+    created = client.post("/api/issues/", json=payload()).json()
     issue_id = created["issue_id"]
     officer_id = db.register(
         conn,
@@ -163,3 +163,64 @@ def test_issue_timeline_includes_status_changes_and_comments(client, conn):
     assert timeline[0]["detail"] == "reported"
     assert timeline[1]["detail"] == "reported -> in_progress"
     assert timeline[2]["detail"] == "Is a repair scheduled?"
+
+
+@pytest.fixture
+def uploads(tmp_path, monkeypatch):
+    """Store uploaded photos in a temporary folder."""
+    monkeypatch.setattr(db, "BACKEND_DIR", str(tmp_path))
+    monkeypatch.setattr(db, "UPLOAD_DIR", str(tmp_path / "uploads"))
+    return tmp_path
+
+
+def png(name="road.png", content=b"fake image bytes", content_type="image/png"):
+    return {"photo": (name, content, content_type)}
+
+
+def test_resident_can_add_a_photo_to_their_report(client, uploads):
+    issue_id = client.post("/api/issues/", json=payload()).json()["issue_id"]
+
+    response = client.post(f"/api/issues/{issue_id}/photo", files=png())
+
+    assert response.status_code == 200
+    photo_path = response.json()["photo_path"]
+    assert photo_path.startswith("uploads/") and photo_path.endswith(".png")
+    assert (uploads / photo_path).read_bytes() == b"fake image bytes"
+
+
+def test_photo_can_only_be_added_by_the_reporter(client, conn, uploads):
+    issue_id = client.post("/api/issues/", json=payload()).json()["issue_id"]
+    other_resident = auth_headers(conn, email="other.resident@example.com")
+
+    response = client.post(
+        f"/api/issues/{issue_id}/photo", files=png(), headers=other_resident
+    )
+
+    assert response.status_code == 403
+    assert not (uploads / "uploads").exists()
+
+
+def test_photo_for_an_unknown_issue_is_rejected(client, uploads):
+    response = client.post("/api/issues/999999/photo", files=png())
+
+    assert response.status_code == 404
+
+
+def test_report_keeps_only_one_photo(client, uploads):
+    issue_id = client.post("/api/issues/", json=payload()).json()["issue_id"]
+    client.post(f"/api/issues/{issue_id}/photo", files=png())
+
+    response = client.post(f"/api/issues/{issue_id}/photo", files=png())
+
+    assert response.status_code == 409
+
+
+def test_photo_must_be_a_jpg_or_png(client, uploads):
+    issue_id = client.post("/api/issues/", json=payload()).json()["issue_id"]
+
+    response = client.post(
+        f"/api/issues/{issue_id}/photo",
+        files=png(name="road.gif", content_type="image/gif"),
+    )
+
+    assert response.status_code == 415

@@ -7,11 +7,15 @@ from fastapi import FastAPI, APIRouter, HTTPException, Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, EmailStr, StringConstraints, model_validator
 
-from fastapi import File, Form, UploadFile
+from fastapi import File, UploadFile
 from fastapi.staticfiles import StaticFiles
 
 from app import db
-from app.services.issues import ISSUE_CATEGORIES, create_issue_report
+from app.services.issues import (
+    ISSUE_CATEGORIES,
+    attach_issue_photo,
+    create_issue_report,
+)
 
 app = FastAPI(title="CIVICLENS API")
 os.makedirs(db.UPLOAD_DIR, exist_ok=True)
@@ -186,26 +190,32 @@ def get_issues(
     )
 
 
+class IssueIn(BaseModel):
+    category: str
+    street_name: str
+    postcode: str
+    description: str
+    desired_outcome: str
+
+
 @issue_router.post("/", status_code=201)
-async def create_issue(
-    category: Annotated[str, Form()],
-    street_name: Annotated[str, Form()],
-    postcode: Annotated[str, Form()],
-    description: Annotated[str, Form()],
-    desired_outcome: Annotated[str, Form()],
-    photo: UploadFile | None = File(default=None),
+def create_issue(
+    issue: IssueIn,
     user=Depends(resident_only),
     conn=Depends(db.get_db),
 ):
-    return await create_issue_report(
-        conn,
-        user_id=user["user_id"],
-        category=category,
-        street_name=street_name,
-        postcode=postcode,
-        description=description,
-        desired_outcome=desired_outcome,
-        photo=photo,
+    return create_issue_report(conn, user_id=user["user_id"], **issue.model_dump())
+
+
+@issue_router.post("/{issue_id}/photo")
+async def upload_issue_photo(
+    issue_id: int,
+    photo: UploadFile = File(),
+    user=Depends(resident_only),
+    conn=Depends(db.get_db),
+):
+    return await attach_issue_photo(
+        conn, issue_id=issue_id, user_id=user["user_id"], photo=photo
     )
 
 
