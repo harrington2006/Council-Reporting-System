@@ -10,6 +10,7 @@ import DiscussionCard from "./components/discussion-card";
 import IssueDetailsCard from "./components/issue-details-card";
 import IssueHeader from "./components/issue-header";
 import StatusControl from "./components/status-control";
+import { formatStatusChange } from "./format";
 import {
   LinkedIssuesCard,
   LocationCard,
@@ -117,7 +118,7 @@ function IssueDetailForId({ issueId }: { issueId: string | undefined }) {
               title: reported ? "Issue reported" : "Status updated",
               actor: event.actor,
               role: event.role,
-              note: reported ? undefined : event.detail,
+              note: reported ? undefined : formatStatusChange(event.detail),
               createdAt,
             };
           }

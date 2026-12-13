@@ -1,3 +1,6 @@
+import { STATUS_LABELS } from "@/lib/constants/issues";
+import type { IssueStatus } from "@/types";
+
 // "6 Dec 2026"
 export function formatLongDate(iso: string) {
   return new Intl.DateTimeFormat("en-GB", {
@@ -36,4 +39,12 @@ export function formatRelative(iso: string, now = Date.now()) {
     if (Math.abs(seconds) >= size) return rtf.format(Math.round(seconds / size), unit);
   }
   return "just now";
+}
+
+// "reported -> in_progress" becomes "Reported → In progress"
+export function formatStatusChange(detail: string) {
+  return detail
+    .split(" -> ")
+    .map((status) => STATUS_LABELS[status as IssueStatus] ?? status)
+    .join(" → ");
 }
