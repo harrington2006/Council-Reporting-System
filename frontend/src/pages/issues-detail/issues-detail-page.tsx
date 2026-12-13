@@ -61,10 +61,14 @@ function toIsoDate(value: string) {
 
 export default function IssuesDetailPage() {
   const { issueId } = useParams();
+  // Checked before loading, so the effect below only has to deal with real requests.
+  if (!issueId || !/^[1-9]\d*$/.test(issueId)) {
+    return <p role="alert">Issue not found.</p>;
+  }
   return <IssueDetailForId key={issueId} issueId={issueId} />;
 }
 
-function IssueDetailForId({ issueId }: { issueId: string | undefined }) {
+function IssueDetailForId({ issueId }: { issueId: string }) {
   const [issue, setIssue] = useState<IssueDetail | null>(null);
   const [contributions, setContributions] = useState<Contribution[] | null>(null);
   const [responses, setResponses] = useState<CouncilResponseRecord[] | null>(null);
@@ -73,11 +77,6 @@ function IssueDetailForId({ issueId }: { issueId: string | undefined }) {
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
-    if (!issueId || !/^[1-9]\d*$/.test(issueId)) {
-      setError("Issue not found.");
-      return;
-    }
-
     const controller = new AbortController();
 
     async function loadIssue() {
@@ -104,7 +103,7 @@ function IssueDetailForId({ issueId }: { issueId: string | undefined }) {
         const apiIssue: ApiIssue = await issueResponse.json();
         const comments: ApiComment[] = await commentsResponse.json();
         const councilResponses = await getCouncilResponses(
-          issueId!,
+          issueId,
           controller.signal,
         );
 
@@ -193,15 +192,15 @@ function IssueDetailForId({ issueId }: { issueId: string | undefined }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <IssueHeader issue={issue} issueId={issueId!} />
+      <IssueHeader issue={issue} issueId={issueId} />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex flex-col gap-6">
           <IssueDetailsCard issue={issue} />
-          <CouncilResponsesCard initial={responses} issueId={issueId!} />
+          <CouncilResponsesCard initial={responses} issueId={issueId} />
           <DiscussionCard
             initial={contributions}
-            issueId={issueId!}
+            issueId={issueId}
           />
         </div>
 
@@ -210,7 +209,7 @@ function IssueDetailForId({ issueId }: { issueId: string | undefined }) {
           <LinkedIssuesCard issue={issue} />
           <StatusControl
             key={issue.status}
-            issueId={issueId!}
+            issueId={issueId}
             status={issue.status}
             onUpdated={() => setVersion((current) => current + 1)}
           />
