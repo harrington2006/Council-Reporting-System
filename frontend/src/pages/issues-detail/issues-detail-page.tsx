@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
+import {
+  getCouncilResponses,
+  type CouncilResponseRecord,
+} from "@/actions/council-responses";
 import { authHeaders } from "@/auth/auth-api";
+import CouncilResponsesCard from "./components/council-responses-card";
 import DiscussionCard from "./components/discussion-card";
 import IssueDetailsCard from "./components/issue-details-card";
 import IssueHeader from "./components/issue-header";
@@ -60,6 +65,7 @@ export default function IssuesDetailPage() {
 function IssueDetailForId({ issueId }: { issueId: string | undefined }) {
   const [issue, setIssue] = useState<IssueDetail | null>(null);
   const [contributions, setContributions] = useState<Contribution[] | null>(null);
+  const [responses, setResponses] = useState<CouncilResponseRecord[] | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -93,6 +99,10 @@ function IssueDetailForId({ issueId }: { issueId: string | undefined }) {
 
         const apiIssue: ApiIssue = await issueResponse.json();
         const comments: ApiComment[] = await commentsResponse.json();
+        const councilResponses = await getCouncilResponses(
+          issueId!,
+          controller.signal,
+        );
 
         const timeline: TimelineEvent[] = apiIssue.timeline.map((event) => {
           const createdAt = toIsoDate(event.time);
@@ -158,6 +168,7 @@ function IssueDetailForId({ issueId }: { issueId: string | undefined }) {
             createdAt: toIsoDate(comment.created_at),
           })),
         );
+        setResponses(councilResponses);
       } catch (caught) {
         if (!controller.signal.aborted) {
           setError(
@@ -174,7 +185,7 @@ function IssueDetailForId({ issueId }: { issueId: string | undefined }) {
   }, [issueId]);
 
   if (error) return <p role="alert">{error}</p>;
-  if (!issue || !contributions) return <p role="status">Loading issue…</p>;
+  if (!issue || !contributions || !responses) return <p role="status">Loading issue…</p>;
 
   return (
     <div className="flex flex-col gap-6">
@@ -183,6 +194,7 @@ function IssueDetailForId({ issueId }: { issueId: string | undefined }) {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex flex-col gap-6">
           <IssueDetailsCard issue={issue} />
+          <CouncilResponsesCard initial={responses} issueId={issueId!} />
           <DiscussionCard
             initial={contributions}
             issueId={issueId!}
