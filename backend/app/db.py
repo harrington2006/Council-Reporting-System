@@ -248,6 +248,11 @@ def public_user(row):
     return user
 
 
+def get_user(conn, user_id):
+    row = conn.execute("SELECT * FROM users WHERE user_id = ?", (user_id,)).fetchone()
+    return public_user(row) if row else None
+
+
 # Story 1: log in as resident, moderator, council officer or administrator
 def register(conn, first_name, surname, email, password, account_type="resident"):
     cur = conn.execute(

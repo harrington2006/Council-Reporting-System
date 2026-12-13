@@ -121,8 +121,7 @@ def register(details: RegisterIn, conn=Depends(db.get_db)):
         raise HTTPException(
             status_code=409, detail="An account with this email already exists."
         )
-    row = conn.execute("SELECT * FROM users WHERE user_id = ?", (user_id,)).fetchone()
-    return db.public_user(row)
+    return db.get_user(conn, user_id)
 
 
 @auth_router.post("/login")
