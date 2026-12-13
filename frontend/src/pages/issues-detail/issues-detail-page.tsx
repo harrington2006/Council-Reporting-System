@@ -9,6 +9,7 @@ import CouncilResponsesCard from "./components/council-responses-card";
 import DiscussionCard from "./components/discussion-card";
 import IssueDetailsCard from "./components/issue-details-card";
 import IssueHeader from "./components/issue-header";
+import StatusControl from "./components/status-control";
 import {
   LinkedIssuesCard,
   LocationCard,
@@ -67,6 +68,8 @@ function IssueDetailForId({ issueId }: { issueId: string | undefined }) {
   const [contributions, setContributions] = useState<Contribution[] | null>(null);
   const [responses, setResponses] = useState<CouncilResponseRecord[] | null>(null);
   const [error, setError] = useState("");
+  // Bumped after a status change so the issue and its timeline are reloaded.
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     if (!issueId || !/^[1-9]\d*$/.test(issueId)) {
@@ -182,7 +185,7 @@ function IssueDetailForId({ issueId }: { issueId: string | undefined }) {
 
     void loadIssue();
     return () => controller.abort();
-  }, [issueId]);
+  }, [issueId, version]);
 
   if (error) return <p role="alert">{error}</p>;
   if (!issue || !contributions || !responses) return <p role="status">Loading issue…</p>;
@@ -204,6 +207,12 @@ function IssueDetailForId({ issueId }: { issueId: string | undefined }) {
         <aside className="flex flex-col gap-6" aria-label="Issue context">
           <LocationCard issue={issue} />
           <LinkedIssuesCard issue={issue} />
+          <StatusControl
+            key={issue.status}
+            issueId={issueId!}
+            status={issue.status}
+            onUpdated={() => setVersion((current) => current + 1)}
+          />
           <StatusTimelineCard issue={issue} />
         </aside>
       </div>
