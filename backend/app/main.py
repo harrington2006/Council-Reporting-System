@@ -568,18 +568,7 @@ class CouncilResponseIn(BaseModel):
 @response_router.get("/{issue_id}/responses")
 def get_responses(issue_id: int, conn=Depends(db.get_db)):
     require_issue(conn, issue_id, include_hidden=True)
-
-    rows = conn.execute(
-        """
-        SELECT response_id, issue_id, response, responsible_organisation,
-               next_action, created_at
-        FROM council_responses
-        WHERE issue_id = ?
-        ORDER BY response_id
-        """,
-        (issue_id,),
-    )
-    return [dict(row) for row in rows]
+    return db.list_council_responses(conn, issue_id)
 
 
 @response_router.post("/{issue_id}/responses", status_code=201)
@@ -599,10 +588,7 @@ def create_response(
         details.responsible_organisation,
         details.next_action,
     )
-    saved = conn.execute(
-        "SELECT * FROM council_responses WHERE response_id = ?", (response_id,)
-    ).fetchone()
-    return dict(saved)
+    return db.get_council_response(conn, response_id)
 
 
 # Dashboard routes

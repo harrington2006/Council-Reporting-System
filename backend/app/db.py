@@ -489,6 +489,27 @@ def create_council_response(
     return cur.lastrowid
 
 
+def list_council_responses(conn, issue_id):
+    rows = conn.execute(
+        """
+        SELECT response_id, issue_id, response, responsible_organisation,
+               next_action, created_at
+        FROM council_responses
+        WHERE issue_id = ?
+        ORDER BY response_id
+        """,
+        (issue_id,),
+    )
+    return [dict(row) for row in rows]
+
+
+def get_council_response(conn, response_id):
+    row = conn.execute(
+        "SELECT * FROM council_responses WHERE response_id = ?", (response_id,)
+    ).fetchone()
+    return dict(row)
+
+
 # Proposal file storage
 def save_proposal_file(file, filename):
     """Save an uploaded proposal file to uploads/ and return the path to store.
