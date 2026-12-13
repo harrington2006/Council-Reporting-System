@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { authHeaders } from "@/auth/auth-api";
+import { getModerationQueue, markIssueCompliant } from "@/actions/moderation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { CATEGORY_LABELS } from "@/lib/constants/issues";
 import { formatDate } from "@/lib/format";
 import type { IssueSummary } from "@/lib/data/issues";
-import { useIssues } from "@/pages/issues/helpers/use-issues";
 
 type ReviewOutcome = "" | "compliant" | "violation";
 
@@ -18,21 +18,25 @@ const ruleLabels = {
 };
 
 export default function ModerationQueue() {
-  const issues = useIssues("");
+  const issues = useQuery({
+    queryKey: ["moderation-queue"],
+    queryFn: ({ signal }) => getModerationQueue(signal),
+  });
   const queryClient = useQueryClient();
-  const [reviewedIssues, setReviewedIssues] = useState<number[]>([]);
   const [notice, setNotice] = useState("");
 
-  function markCompliant(issueId: number) {
-    setReviewedIssues((previous) => [...previous, issueId]);
-    setNotice(
-      "Marked as following the rules for this session. The report remains public.",
-    );
+  async function recordCompliantReview(issueId: number) {
+    await markIssueCompliant(issueId);
+    setNotice("Review recorded. The report remains public.");
+    await queryClient.invalidateQueries({ queryKey: ["moderation-queue"] });
   }
 
   async function recordViolation() {
     setNotice("Moderation decision recorded. The report is no longer public.");
-    await queryClient.invalidateQueries({ queryKey: ["issues"] });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["moderation-queue"] }),
+      queryClient.invalidateQueries({ queryKey: ["issues"] }),
+    ]);
   }
 
   if (issues.isPending) {
@@ -49,10 +53,6 @@ export default function ModerationQueue() {
     );
   }
 
-  const remainingIssues = (issues.data ?? []).filter(
-    (issue) => !reviewedIssues.includes(issue.issue_id),
-  );
-
   return (
     <section aria-labelledby="moderation-queue-heading" className="space-y-4">
       <header className="space-y-1">
@@ -66,15 +66,15 @@ export default function ModerationQueue() {
       </header>
 
       {notice && <p role="status">{notice}</p>}
-      {remainingIssues.length === 0 ? (
+      {issues.data.length === 0 ? (
         <p>No public reports need review.</p>
       ) : (
         <ul className="grid gap-4">
-          {remainingIssues.map((issue) => (
+          {issues.data.map((issue) => (
             <li key={issue.issue_id}>
               <IssueReviewCard
                 issue={issue}
-                onCompliant={() => markCompliant(issue.issue_id)}
+                onCompliant={() => recordCompliantReview(issue.issue_id)}
                 onViolationRecorded={() => void recordViolation()}
               />
             </li>
@@ -91,7 +91,7 @@ function IssueReviewCard({
   onViolationRecorded,
 }: {
   issue: IssueSummary;
-  onCompliant: () => void;
+  onCompliant: () => Promise<void>;
   onViolationRecorded: () => void;
 }) {
   const [outcome, setOutcome] = useState<ReviewOutcome>("");
@@ -104,8 +104,22 @@ function IssueReviewCard({
     event.preventDefault();
     setError("");
 
+    if (submitting) {
+      return;
+    }
     if (outcome === "compliant") {
-      onCompliant();
+      setSubmitting(true);
+      try {
+        await onCompliant();
+      } catch (submitError) {
+        setError(
+          submitError instanceof Error
+            ? submitError.message
+            : "Could not record the moderation review.",
+        );
+      } finally {
+        setSubmitting(false);
+      }
       return;
     }
     if (outcome !== "violation" || !ruleNumber || !reason.trim() || submitting) {
@@ -235,8 +249,8 @@ function IssueReviewCard({
           {error && <p role="alert">{error}</p>}
           {outcome === "compliant" && (
             <p className="text-sm text-muted-foreground">
-              This review is only cleared from the current list; compliant
-              reviews are not stored in moderation history.
+              Confirming keeps this report public and removes it from the review
+              queue.
             </p>
           )}
           <Button

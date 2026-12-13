@@ -410,6 +410,10 @@ class DecisionIn(BaseModel):
         return self
 
 
+class CompliantReviewIn(BaseModel):
+    issue_id: int
+
+
 class AppealIn(BaseModel):
     decision_id: int
     reason: Text
@@ -433,6 +437,23 @@ def run_moderation(action, *args):
         raise HTTPException(status_code=404, detail=str(error))
     except (ValueError, sqlite3.IntegrityError):
         raise HTTPException(status_code=409, detail="This has already been done.")
+
+
+@moderation_router.get("/queue")
+def get_moderation_queue(user=Depends(moderators_only), conn=Depends(db.get_db)):
+    return db.list_moderation_queue(conn)
+
+
+@moderation_router.post("/reviews", status_code=201)
+def review_compliant_issue(
+    review: CompliantReviewIn,
+    user=Depends(moderators_only),
+    conn=Depends(db.get_db),
+):
+    issue_id = run_moderation(
+        db.mark_issue_compliant, conn, user["user_id"], review.issue_id
+    )
+    return {"issue_id": issue_id, "status": "compliant"}
 
 
 @moderation_router.post("/decisions", status_code=201)
