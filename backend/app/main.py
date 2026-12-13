@@ -1,7 +1,7 @@
 import os
 import sqlite3
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 
 from fastapi import FastAPI, APIRouter, HTTPException, Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -154,6 +154,12 @@ async def update_profile():
 
 issue_router = APIRouter(prefix="/api/issues", tags=["Issues"])
 
+IssueStatus = Literal["reported", "acknowledged", "in_progress", "resolved", "closed"]
+
+
+class StatusUpdateIn(BaseModel):
+    status: IssueStatus
+
 
 @issue_router.get("/")
 def get_issues(
@@ -170,13 +176,7 @@ def get_issues(
             )
     if status is not None:
         status = status.strip().lower()
-        if status not in {
-            "reported",
-            "acknowledged",
-            "in_progress",
-            "resolved",
-            "closed",
-        }:
+        if status not in get_args(IssueStatus):
             raise HTTPException(status_code=422, detail="Choose a valid issue status.")
     return db.search_issues(
         conn,
@@ -253,6 +253,21 @@ def get_issue_timeline(issue_id: int, conn=Depends(db.get_db)):
     if issue is None:
         raise HTTPException(status_code=404, detail="Issue not found.")
     return db.get_timeline(conn, issue_id)
+
+
+@issue_router.patch("/{issue_id}")
+def update_issue_status(
+    issue_id: int,
+    details: StatusUpdateIn,
+    user=Depends(require_role("council_officer")),
+    conn=Depends(db.get_db),
+):
+    # db.update_status also records the change on the issue's timeline.
+    try:
+        db.update_status(conn, issue_id, user["user_id"], details.status)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Issue not found.")
+    return {"issue_id": issue_id, "status": details.status}
 
 
 # Discussion routes
