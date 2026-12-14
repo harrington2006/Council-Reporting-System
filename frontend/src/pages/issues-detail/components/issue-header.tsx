@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/api-url";
 import { useState } from "react";
 import { ChevronRight, Copy, ThumbsUp } from "lucide-react";
 import { Link } from "react-router";
@@ -32,7 +33,7 @@ export default function IssueHeader({
     setVoteUpdating(true);
     setVoteError("");
     try {
-      const response = await fetch(`/api/issues/${issueId}/votes`, {
+      const response = await fetch(apiUrl(`/api/issues/${issueId}/votes`), {
         method: hasVoted ? "DELETE" : "POST",
         headers: authHeaders(),
       });

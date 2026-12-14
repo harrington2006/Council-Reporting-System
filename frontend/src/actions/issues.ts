@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/api-url";
 import { authHeaders } from "../auth/auth-api.ts";
 import type { IssueStatus } from "@/types";
 import type { ReportIssueFormValues } from "@/lib/validations/report-issue";
@@ -11,7 +12,7 @@ export async function updateIssueStatus(
   issueId: string,
   status: IssueStatus,
 ): Promise<StatusUpdate> {
-  const response = await fetch(`/api/issues/${issueId}`, {
+  const response = await fetch(apiUrl(`/api/issues/${issueId}`), {
     method: "PATCH",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ status }),
@@ -45,7 +46,7 @@ async function errorMessage(response: Response, fallback: string) {
 export async function reportIssue(
   report: IssueReportInput,
 ): Promise<ReportedIssue> {
-  const response = await fetch("/api/issues/", {
+  const response = await fetch(apiUrl("/api/issues/"), {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify(report),
@@ -70,7 +71,7 @@ export async function uploadIssuePhoto(
   const body = new FormData();
   body.append("photo", photo);
 
-  const response = await fetch(`/api/issues/${issueId}/photo`, {
+  const response = await fetch(apiUrl(`/api/issues/${issueId}/photo`), {
     method: "POST",
     headers: authHeaders(),
     body,

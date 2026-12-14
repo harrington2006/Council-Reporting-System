@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/api-url";
 import { authHeaders } from "../auth/auth-api.ts";
 
 export type DuplicateStatus = "pending" | "confirmed" | "rejected";
@@ -30,7 +31,7 @@ export async function flagDuplicate(
   duplicateOf: number,
   reason: string,
 ): Promise<{ flag_id: number; status: DuplicateStatus }> {
-  const response = await fetch("/api/duplicates/", {
+  const response = await fetch(apiUrl("/api/duplicates/"), {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ issue_id: issueId, duplicate_of: duplicateOf, reason }),
@@ -49,7 +50,7 @@ export async function flagDuplicate(
 export async function getDuplicateFlags(
   signal?: AbortSignal,
 ): Promise<DuplicateFlag[]> {
-  const response = await fetch("/api/duplicates/", {
+  const response = await fetch(apiUrl("/api/duplicates/"), {
     headers: authHeaders(),
     signal,
   });
@@ -65,7 +66,7 @@ export async function reviewDuplicate(
   flagId: number,
   outcome: DuplicateOutcome,
 ): Promise<{ flag_id: number; status: DuplicateOutcome }> {
-  const response = await fetch(`/api/duplicates/${flagId}`, {
+  const response = await fetch(apiUrl(`/api/duplicates/${flagId}`), {
     method: "PATCH",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ outcome }),

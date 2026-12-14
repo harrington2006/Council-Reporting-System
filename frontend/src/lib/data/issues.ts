@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/api-url";
 import type { IssueCategory, IssueStatus } from "@/types";
 
 export type IssueSummary = {
@@ -19,7 +20,7 @@ export async function getIssues(keyword = ""): Promise<IssueSummary[]> {
   if (keyword.trim()) params.set("keyword", keyword.trim());
 
   const query = params.size ? `?${params.toString()}` : "";
-  const url = `/api/issues/${query}`;
+  const url = apiUrl(`/api/issues/${query}`);
 
   try {
     const response = await fetch(url);

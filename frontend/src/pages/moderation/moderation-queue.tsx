@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/api-url";
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { authHeaders } from "@/auth/auth-api";
@@ -128,7 +129,7 @@ function IssueReviewCard({
 
     setSubmitting(true);
     try {
-      const response = await fetch("/api/moderation/decisions", {
+      const response = await fetch(apiUrl("/api/moderation/decisions"), {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({

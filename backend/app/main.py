@@ -9,6 +9,7 @@ from pydantic import BaseModel, EmailStr, StringConstraints, model_validator
 
 from fastapi import File, UploadFile
 from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
 
 from app import db
 from app.services.issues import (
@@ -18,6 +19,15 @@ from app.services.issues import (
 )
 
 app = FastAPI(title="CIVICLENS API")
+# The desktop renderer runs from file:// (Origin: null). Keep the API bound to
+# loopback and allow only the local Vite origins plus Electron's file origin.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["null", "http://127.0.0.1:5173", "http://localhost:5173"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 os.makedirs(db.UPLOAD_DIR, exist_ok=True)
 app.mount(
     "/uploads",

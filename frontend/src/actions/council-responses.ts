@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/api-url";
 import { authHeaders } from "../auth/auth-api.ts";
 
 export type CouncilResponseInput = {
@@ -19,7 +20,7 @@ export async function getCouncilResponses(
   issueId: string,
   signal?: AbortSignal,
 ): Promise<CouncilResponseRecord[]> {
-  const response = await fetch(`/api/issues/${issueId}/responses`, { signal });
+  const response = await fetch(apiUrl(`/api/issues/${issueId}/responses`), { signal });
 
   if (!response.ok) {
     throw new Error("Could not load responses for this issue.");
@@ -32,7 +33,7 @@ export async function submitCouncilResponse(
   issueId: string,
   details: CouncilResponseInput,
 ): Promise<CouncilResponse> {
-  const response = await fetch(`/api/issues/${issueId}/responses`, {
+  const response = await fetch(apiUrl(`/api/issues/${issueId}/responses`), {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify(details),

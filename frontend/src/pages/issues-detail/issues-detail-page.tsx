@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
+import { apiUrl } from "@/lib/api-url";
 import {
   getCouncilResponses,
   type CouncilResponseRecord,
@@ -89,11 +90,11 @@ function IssueDetailForId({ issueId }: { issueId: string }) {
     async function loadIssue() {
       try {
         const [issueResponse, commentsResponse] = await Promise.all([
-          fetch(`/api/issues/${issueId}`, {
+          fetch(apiUrl(`/api/issues/${issueId}`), {
             signal: controller.signal,
             headers: authHeaders(),
           }),
-          fetch(`/api/issues/${issueId}/comments`, {
+          fetch(apiUrl(`/api/issues/${issueId}/comments`), {
             signal: controller.signal,
           }),
         ]);
@@ -175,7 +176,7 @@ function IssueDetailForId({ issueId }: { issueId: string }) {
                   caption: "Photo submitted with this report",
                   url: apiIssue.photo_path.startsWith("http")
                     ? apiIssue.photo_path
-                    : `/${apiIssue.photo_path.replace(/^\/+/, "")}`,
+                    : apiUrl(`/${apiIssue.photo_path.replace(/^\/+/, "")}`),
                 },
               ]
             : [],

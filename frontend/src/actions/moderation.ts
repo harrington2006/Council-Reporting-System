@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/api-url";
 import { authHeaders } from "@/auth/auth-api";
 import type { IssueSummary } from "@/lib/data/issues";
 
@@ -11,7 +12,7 @@ async function errorMessage(response: Response, fallback: string) {
 export async function getModerationQueue(
   signal?: AbortSignal,
 ): Promise<IssueSummary[]> {
-  const response = await fetch("/api/moderation/queue", {
+  const response = await fetch(apiUrl("/api/moderation/queue"), {
     headers: authHeaders(),
     signal,
   });
@@ -26,7 +27,7 @@ export async function getModerationQueue(
 export async function markIssueCompliant(
   issueId: number,
 ): Promise<{ issue_id: number; status: "compliant" }> {
-  const response = await fetch("/api/moderation/reviews", {
+  const response = await fetch(apiUrl("/api/moderation/reviews"), {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ issue_id: issueId }),

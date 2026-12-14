@@ -103,3 +103,51 @@ Run the backend tests from the project root, using your chosen environment:
 ## Updating backend dependencies
 
 `backend/requirements.txt` lists the backend application packages; `backend/requirements-dev.txt` adds the test tools. Keep versions pinned and preserve platform markers when updating it. Verify changes in a fresh Python 3.15 environment using the installation command above, then run `python -m pip check` and the backend tests with that environment's Python executable. This checks that the packages work together and can be installed without source compilation.
+
+## Run CIVICLENS as an Electron desktop app
+
+Electron runs the compiled React frontend in a native desktop window. The FastAPI
+backend remains a separate local process, using the same setup and port as the
+browser version.
+
+Install the additional Electron development dependencies after pulling this change:
+
+```sh
+npm install
+```
+
+Start the backend in a separate terminal from the project root (same as the normal
+local setup):
+
+```powershell
+.\backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
+```
+
+For Electron development with Vite hot reload, from `frontend/` run:
+
+```sh
+npm run electron:dev
+```
+
+For the compiled desktop frontend, build it and launch Electron:
+
+```sh
+npm run build
+npm run electron:run
+```
+
+To create a platform installer/package:
+
+```sh
+npm run electron:package
+```
+
+Electron Builder writes distributables to `frontend/release/`. Build on the target
+operating system for its native installer (Windows NSIS, macOS DMG or Linux AppImage).
+The installer contains the frontend only; users must still start the local FastAPI
+backend separately. The Electron window connects to `http://127.0.0.1:8000`.
+
+The renderer uses a restricted preload bridge, context isolation and disabled Node.js
+integration. In Electron it uses hash-based navigation so refreshing a nested route
+continues to work from the packaged `file://` build. Browser development continues
+to use normal browser history and the Vite `/api` proxy.

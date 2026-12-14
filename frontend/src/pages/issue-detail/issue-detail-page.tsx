@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/api-url";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import { authHeaders } from "@/auth/auth-api";
@@ -39,7 +40,7 @@ function IssueDiscussion({ issueId }: { issueId: string }) {
   const [responseError, setResponseError] = useState("");
   const [responseSaved, setResponseSaved] = useState(false);
   const [responseSubmitting, setResponseSubmitting] = useState(false);
-  const url = `/api/issues/${issueId}/comments`;
+  const url = apiUrl(`/api/issues/${issueId}/comments`);
 
   useEffect(() => {
     const controller = new AbortController();

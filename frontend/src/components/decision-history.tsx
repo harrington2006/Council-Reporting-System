@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/api-url";
 import { useEffect, useState } from "react";
 import { authHeaders } from "@/auth/auth-api";
 import { useAuth } from "@/auth/use-auth";
@@ -36,7 +37,7 @@ export default function DecisionHistory() {
 
     async function loadDecisions() {
       try {
-        const response = await fetch("/api/moderation/decisions", {
+        const response = await fetch(apiUrl("/api/moderation/decisions"), {
           headers: authHeaders(),
           signal: controller.signal,
         });

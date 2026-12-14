@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/api-url";
 import { authHeaders } from "../auth/auth-api.ts";
 import type { IssueCategory } from "@/types";
 
@@ -56,7 +57,7 @@ async function errorMessage(response: Response, fallback: string) {
 export async function getRemovedIssueReports(
   signal?: AbortSignal,
 ): Promise<RemovedIssueReport[]> {
-  const response = await fetch("/api/issues/removed", {
+  const response = await fetch(apiUrl("/api/issues/removed"), {
     headers: authHeaders(),
     signal,
   });
@@ -72,7 +73,7 @@ export async function submitIssueAppeal(
   decisionId: number,
   reason: string,
 ): Promise<{ appeal_id: number }> {
-  const response = await fetch("/api/moderation/appeals", {
+  const response = await fetch(apiUrl("/api/moderation/appeals"), {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ decision_id: decisionId, reason }),
@@ -84,7 +85,7 @@ export async function submitIssueAppeal(
 }
 
 export async function getAppeals(signal?: AbortSignal): Promise<Appeal[]> {
-  const response = await fetch("/api/moderation/appeals", {
+  const response = await fetch(apiUrl("/api/moderation/appeals"), {
     headers: authHeaders(),
     signal,
   });
@@ -97,7 +98,7 @@ export async function getAppeals(signal?: AbortSignal): Promise<Appeal[]> {
 export async function getModerationDecisions(
   signal?: AbortSignal,
 ): Promise<ModerationDecision[]> {
-  const response = await fetch("/api/moderation/decisions", {
+  const response = await fetch(apiUrl("/api/moderation/decisions"), {
     headers: authHeaders(),
     signal,
   });
@@ -114,7 +115,7 @@ export async function reviewAppeal(
   outcome: AppealOutcome,
   note: string,
 ): Promise<{ appeal_id: number; status: AppealOutcome }> {
-  const response = await fetch(`/api/moderation/appeals/${appealId}`, {
+  const response = await fetch(apiUrl(`/api/moderation/appeals/${appealId}`), {
     method: "PATCH",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ outcome, note }),

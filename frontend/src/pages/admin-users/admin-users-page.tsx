@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/api-url";
 import { useEffect, useState } from "react";
 import { AlertCircle, Clock3, CheckCircle2, Layers3 } from "lucide-react";
 import { Link } from "react-router";
@@ -36,7 +37,7 @@ export default function AdminUsersPage() {
     async function loadDashboard() {
       setError("");
       try {
-        const response = await fetch("/api/dashboard/", { signal: controller.signal });
+        const response = await fetch(apiUrl("/api/dashboard/"), { signal: controller.signal });
         if (!response.ok) throw new Error("Could not load dashboard data.");
         setDashboard(await response.json());
       } catch (loadError) {

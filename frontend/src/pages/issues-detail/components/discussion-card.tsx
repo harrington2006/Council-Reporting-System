@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/api-url";
 import { useState, type FormEvent } from "react";
 import { MessageSquareText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -58,7 +59,7 @@ export default function DiscussionCard({
     setSubmitting(true);
     setSubmitError("");
     try {
-      const response = await fetch(`/api/issues/${issueId}/comments`, {
+      const response = await fetch(apiUrl(`/api/issues/${issueId}/comments`), {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders() },
         body: JSON.stringify({ post_type: type, text: trimmed }),

@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/api-url";
 import type { Role } from "@/types";
 
 // A user as the backend returns it (never includes the password).
@@ -30,7 +31,7 @@ export function authHeaders(): Record<string, string> {
 // fetch() only throws when the server can't be reached; HTTP errors are checked below.
 async function send(url: string, options: RequestInit = {}) {
   try {
-    return await fetch(url, options);
+    return await fetch(apiUrl(url), options);
   } catch {
     throw new Error("Could not reach the server. Try again.");
   }
