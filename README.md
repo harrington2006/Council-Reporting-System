@@ -2,7 +2,7 @@
 
 ## CE320 Group 8 — Local Issue Reporting and Discussion Platform
 
-CIVICLENS is a platform where residents can report local problems, discuss possible solutions and follow each issue through to resolution. It focuses on making community concerns easier to raise, understand, prioritise and track.
+CIVICLENS is a web application where residents can report local problems, discuss possible solutions and follow each issue through to resolution. It is designed to make community concerns easier to raise, understand, prioritise and track.
 
 Examples include potholes, broken streetlights, litter and unsafe pedestrian crossings.
 
@@ -10,56 +10,52 @@ Examples include potholes, broken streetlights, litter and unsafe pedestrian cro
 
 CIVICLENS aims to:
 
-- Give residents a clear way to report local issues and provide the information needed to understand them.
-- Help people find and review existing reports before submitting a new one.
+- Give residents a clear way to report local issues.
+- Help people find existing reports before submitting a new one.
 - Give residents a structured space to discuss issues through proposals, questions, evidence and concerns.
-- Make prioritisation fair and understandable.
-- Make moderation transparent, with published rules, recorded reasons and an appeals process.
-- Make it clear which organisation is responsible for an issue, what its response is and what happens next.
+- Support fair prioritisation through resident voting.
+- Make moderation transparent through published rules, recorded reasons and an appeals process.
+- Show which organisation is responsible for an issue, its response and the next action.
 - Let residents follow an issue from its initial report through to closure.
-- Provide an overview of community concerns, response times and unresolved issues.
+- Give administrators an overview of community concerns, response times and unresolved issues.
 
 ## Users and roles
 
-The platform has four main user roles:
+The application supports four roles:
 
-- **Resident** — submits reports, searches existing issues, contributes to discussions and expresses priorities.
-- **Moderator** — reviews flagged content, applies the published moderation rules, records decisions and handles appeals.
-- **Council officer** — responds to reports on behalf of an organisation, records responsibility and identifies the next action.
-- **Administrator** — oversees the platform and its administration.
+- **Resident** — reports issues, searches existing reports, contributes to issue discussions, votes on issues, submits proposals and appeals moderation decisions.
+- **Moderator** — reviews flagged content, records moderation decisions and reasons, reviews appeals and confirms or rejects possible duplicate reports.
+- **Council officer** — records an organisation's response and next action for an issue, and can review possible duplicate reports.
+- **Administrator** — has moderation oversight and access to the administration dashboard.
 
-Each role should have access only to the actions and information appropriate to its responsibilities.
+The frontend uses role-based route guards, and the backend checks permissions independently. Hiding a control in the interface is not treated as sufficient authorisation.
 
-## Core project requirements
+## Implemented functionality
 
-The following features define the required scope of CIVICLENS:
+The current repository includes the following application features:
 
-1. **User roles and permissions** — support residents, moderators, council officers and administrators.
-2. **Issue reporting** — allow residents to submit an issue with its category, map location, description, photographs and desired outcome.
-3. **Search and filtering** — let users search and filter existing issues before creating a report.
-4. **Duplicate reporting** — allow possible duplicates to be flagged, with a person confirming before reports are linked.
-5. **Structured discussion** — support proposals, questions, evidence and concerns on an issue.
-6. **Transparent moderation** — provide published moderation rules, recorded decision reasons, appeals and decision history.
-7. **Fair prioritisation** — allow residents to express priorities fairly, for example through a limited number of votes per resident.
-8. **Council responses and next actions** — record responses, the responsible organisation and what should happen next.
-9. **Issue status timeline** — show the progress of each issue from report to closure.
-10. **Dashboard** — present themes, response times and unresolved issues.
-
-These are the project's minimum requirements. Optional additions should only be considered once the core requirements are working and their value has been agreed with the client.
+1. **Authentication and roles** — resident registration, sign-in and sign-out, with role-specific access.
+2. **Issue reporting** — residents can submit an issue with a category, location details, description, desired outcome and optional photograph.
+3. **Issue search and filtering** — browse issues and narrow results using search and filters.
+4. **Issue detail and history** — view issue information, discussion, status changes, timeline and linked reports.
+5. **Structured discussion** — add proposal, question, evidence and concern contributions to an issue.
+6. **Resident prioritisation** — residents can cast and remove votes on issues, subject to the application's voting rules.
+7. **Duplicate review** — users can flag possible duplicates; authorised reviewers decide whether the reports should be linked.
+8. **Moderation and appeals** — review flagged content, record decisions and reasons, view decision history, and submit or review appeals.
+9. **Published rules** — the Rules page explains the platform's moderation rules.
+10. **Council responses** — council officers can record a response, responsible organisation and next action; issue visitors can view saved responses.
+11. **Proposals and insights** — residents can submit proposals, and users can search submitted proposals.
+12. **Administration dashboard** — administrators can view report totals, unresolved and resolved/closed issues, average response time, issue themes and unresolved reports.
 
 ## Technology
 
-CIVICLENS is being developed as a web application using:
+- **Frontend:** Vite, React and TypeScript.
+- **Backend:** Python and FastAPI.
+- **Database:** SQLite.
+- **Frontend styling and components:** Tailwind CSS and reusable UI components.
+- **Testing:** pytest for the backend; Node's test runner and Vitest for frontend tests.
 
-- **Frontend:** Vite, React and TypeScript — the user interface and client-side experience.
-- **Backend:** Python and FastAPI — the API and application logic.
-- **Database:** SQLite — persistent application data.
-
-The frontend communicates with the backend through the API. The backend is responsible for validating requests, applying permissions and enforcing application rules; important checks must not rely on the frontend alone.
-
-### Council response progress
-
-The current council response work includes a SQLite `council_responses` table with a response, responsible organisation, next action, related issue, council officer and creation time. The issue detail page shows the response form only to signed-in council officers, and the backend validates and saves submissions against the selected issue. Issue details display saved responses to visitors and show an empty state when no response has been recorded.
+The frontend communicates with the backend through `/api`. The backend validates requests, enforces permissions and applies application rules. Important checks must not rely on the frontend alone.
 
 ## Project principles
 
@@ -77,38 +73,69 @@ The project uses fictional or synthetic data only. Do not add real residents' pe
 
 ### Build the essentials first
 
-Prioritise the ten mandatory requirements before optional features. Keep features focused on the project's purpose: helping communities raise concerns, discuss them constructively and see what happens next.
-
-### Agree before assuming
-
-If a requirement or expected behaviour is unclear, raise the question with the team or client and agree an approach before building around an assumption.
+Keep work focused on the agreed project requirements and client feedback. Optional features should not displace unfinished core functionality or necessary testing and maintenance.
 
 ## What success looks like
 
-CIVICLENS should make it possible for a resident to:
+A resident should be able to find an existing issue or submit a new report, contribute constructively to discussion, vote on priorities, and follow the issue's moderation decisions, council response and progress. Moderators and council officers should have the tools needed for their responsibilities, while administrators should have appropriate oversight.
 
-- Find out whether an issue has already been reported.
-- Submit a clear report with enough detail for others to understand it.
-- Contribute constructively to discussion and community prioritisation.
-- See how moderation decisions are reached and appeal where appropriate.
-- Follow responses, responsibility and progress until the issue is closed.
+## Run locally
 
-The finished system should also give moderators and council officers the information and tools they need to manage reports responsibly, while giving administrators appropriate oversight.
+Follow the [frontend setup and run instructions](frontend/README.md#run-locally). The frontend README also documents dependency installation, tests, linting and production builds.
 
-## Demo walkthrough
+The examples below use Windows PowerShell and assume the backend virtual environment is `backend/.venv`.
 
-Follow the [local setup instructions](frontend/README.md#run-locally). Then, from the project root, load the fictional demo data:
+### 1. Install dependencies
+
+From the project root, follow the installation instructions in [frontend/README.md](frontend/README.md). In brief:
+
+```powershell
+py -3.15 -m venv backend/.venv
+.\backend\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r backend/requirements-dev.txt
+```
+
+Then install frontend dependencies from `frontend/`:
+
+```sh
+npm ci
+```
+
+If you already have a suitable virtual environment, use its Python executable instead of creating another one.
+
+### 2. Seed the demo data
+
+From the project root, enter `backend/` and run:
 
 ```powershell
 cd backend
 .\.venv\Scripts\python.exe -m data_demo.seed_demo
 ```
 
-Use your chosen project Python executable if the virtual environment lives elsewhere. **Run this before signing in:** it also creates the demo logins that the **Demo Access** buttons use. Rerunning it does not duplicate the examples or delete existing data.
+Run this before signing in with a demo account. The seed script creates the fictional example reports, proposals and demo users. It is designed to be safe to rerun without duplicating the seeded examples or deleting existing data.
 
-### Demo logins
+### 3. Start the backend
 
-All demo accounts use the password `civiclens-demo`. The **Demo Access** buttons on the sign-in page log in as these accounts for you.
+From the project root:
+
+```powershell
+.\backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
+```
+
+The API documentation is available at `http://127.0.0.1:8000/docs`.
+
+### 4. Start the frontend
+
+In a second terminal, change to `frontend/` and run:
+
+```sh
+npm run dev
+```
+
+Open the local URL printed by Vite. Keep both servers running while using the application. The Vite development server forwards `/api` requests to the backend at `http://127.0.0.1:8000`.
+
+## Demo accounts
+
+All demo accounts use the password `civiclens-demo`. The sign-in page's **Demo Access** controls can sign in with these accounts.
 
 | Role            | Email                   |
 | --------------- | ----------------------- |
@@ -117,28 +144,46 @@ All demo accounts use the password `civiclens-demo`. The **Demo Access** buttons
 | Council officer | `jo@civiclens.local`    |
 | Administrator   | `priya@civiclens.local` |
 
-### Walkthrough
+## Suggested demo walkthrough
 
-1. **Sign in:** choose **Resident** under **Demo Access**, or type `sam@civiclens.local` and `civiclens-demo`. A wrong password shows an error. Reloading the page keeps you signed in. To show registration, choose **Create an account** and enter a first name, surname, a fictional email such as `taylor@example.com` and a password of at least eight characters. This creates a real resident account; registering the same email again shows that it is already in use.
-2. **Find issues:** choose **Show all issues** to see the seeded pothole, streetlight, litter and bench reports. Search `demo pothole` to narrow the list. Open its discussion to see all four post types. Add a **Question** such as “Could the repair be done outside the morning rush?” and reload to show it was saved.
-3. **Report an issue:** as a resident, submit **Street Lighting** on `Alder Lane`, postcode `DEMO 5EE`. Use “Demo crossing light stays dark after dusk” for the description and “Repair the light by the crossing” for the desired outcome. Leave the optional photo blank, or select a fictional JPG or PNG up to 5 MB. Note the reference number and search `demo crossing light` under **Issues** to find the report.
-4. **Find and submit proposals:** under **Insights**, select **Show all proposals** or search `pollinator`. Then use the resident **Proposals** form to submit the example below and search `water refill` under **Insights** to find it. This is separate from a _Proposal_ post in an issue discussion.
-5. **Show roles and permissions:** open **Rules** for the published rules. Log out from the account menu and choose **Moderator**, **Council officer** or **Administrator** to show how the menu changes. Only residents can report issues, post in discussions and submit proposals; the server refuses these for other roles. As a council officer, open an issue to submit its response, responsible organisation and next action. Other visitors to the issue can view saved responses. The moderation and admin screens are not built yet.
-6. **Show appeals (API only for now):** the **Appeals** page is not built yet, so use the API documentation at `http://127.0.0.1:8000/docs`. Open `POST /api/auth/login`, choose **Try it out** and log in with a demo account. Copy the `token` from the response, select **Authorize** at the top of the page and paste it. Then run `GET /api/moderation/appeals`: Sam sees his 2 appeals, Maya (moderator) and Priya (administrator) see all 3, and Jo (council officer) is refused.
+1. **Sign in as a resident.** Use Demo Access or sign in as Sam. Show the issue list, search and filters, then open an issue.
+2. **Explore an issue.** Show its details, status timeline, linked issues, discussion contributions and any council responses. Add a discussion contribution if appropriate for the demo.
+3. **Report an issue.** Submit a fictional report with a category, location, description and desired outcome. An optional JPG or PNG photograph can also be attached.
+4. **Show prioritisation.** Demonstrate voting on an issue and removing a vote.
+5. **Show proposals.** Submit a resident proposal, then use Insights to search proposals or show all proposals.
+6. **Show moderation.** Sign out and use the Moderator demo account. Open Moderation to review flagged content, record a decision and reason, inspect decision history, and review appeals. Use Possible duplicates to confirm or reject a duplicate flag.
+7. **Show the resident appeals flow.** Sign back in as a resident and open Appeals to view removed reports and submit an appeal where a demo decision is available.
+8. **Show council responses.** Sign in as the Council officer, open an issue and record the responsible organisation, response and next action. Return to the issue as another role to show that the response is visible.
+9. **Show administration.** Sign in as the Administrator and open the administration dashboard to view report totals, themes, response time and unresolved issues.
+10. **Show published rules.** Open Rules to explain the moderation rules that guide decisions.
 
-| Proposal field  | Example                                                             |
-| --------------- | ------------------------------------------------------------------- |
-| Title           | Demo: Water refill station at Willow Park                           |
-| Category        | Parks & Green Spaces                                                |
-| Location        | Willow Park entrance                                                |
-| Summary         | Add a public drinking-water refill point.                           |
-| Description     | Install a bottle-filling tap next to the park entrance.             |
-| Expected impact | Park visitors can refill bottles instead of buying single-use ones. |
+The exact records shown depend on the current contents of the local SQLite database. If a demo action has already been performed, the seeded data may no longer be in its original state.
 
-### If something does not work
+## Tests and code quality checks
 
-| Problem | Fix |
-| --- | --- |
-| A **Demo Access** button says “Wrong email or password.” | Run the seed command above, then try again. |
-| “Could not reach the server. Try again.” | Start the API ([run locally](frontend/README.md#run-locally)) and keep it running. |
-| The app shows the sign-in page after you were signed in | Your session ended (for example, the database was reset). Sign in again. |
+Run the backend tests from the project root:
+
+```powershell
+.\backend\.venv\Scripts\python.exe -m pytest -c backend/pytest.ini backend -v
+```
+
+Run frontend tests, linting and a production build from `frontend/`:
+
+```sh
+npm test
+npm run lint
+npm run build
+```
+
+Run the tests after making changes and before committing. Keep commits focused on one logical change, use descriptive messages, and include the relevant Tuleap task or story ID where applicable.
+
+## Troubleshooting
+
+| Problem                                                     | What to check                                                                                          |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| A Demo Access button reports an incorrect email or password | Run the demo seed command, then try again.                                                             |
+| The app cannot reach the server                             | Check that the backend is running on `127.0.0.1:8000`.                                                 |
+| API requests fail                                           | Open `http://127.0.0.1:8000/docs` and check that the API is responding.                                |
+| The app returns to the sign-in page                         | Sign in again; the session may have expired or the local database may have been reset.                 |
+| Frontend dependencies do not install                        | Check the Node.js version and run `npm ci` from `frontend/`.                                           |
+| Backend dependencies do not install                         | Check that the selected virtual environment uses the Python version specified in `frontend/README.md`. |
