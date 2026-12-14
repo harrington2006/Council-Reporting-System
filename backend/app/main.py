@@ -5,7 +5,7 @@ from typing import Annotated, Literal, get_args
 
 from fastapi import FastAPI, APIRouter, HTTPException, Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, EmailStr, StringConstraints, model_validator
+from pydantic import BaseModel, EmailStr, Field, StringConstraints, model_validator
 
 from fastapi import File, UploadFile
 from fastapi.staticfiles import StaticFiles
@@ -213,6 +213,15 @@ class IssueIn(BaseModel):
     postcode: str
     description: str
     desired_outcome: str
+    # Optional map pin; both coordinates or neither.
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+
+    @model_validator(mode="after")
+    def both_coordinates_or_neither(self):
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("Give both latitude and longitude, or neither.")
+        return self
 
 
 @issue_router.post("/", status_code=201)

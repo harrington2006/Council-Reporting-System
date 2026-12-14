@@ -42,6 +42,8 @@ CREATE TABLE IF NOT EXISTS issues (
     street_name     TEXT NOT NULL,
     postcode        TEXT NOT NULL,
     photo_path      TEXT,
+    latitude        REAL,
+    longitude       REAL,
     status          TEXT NOT NULL DEFAULT 'reported',
     created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f', 'now'))
 );
@@ -146,7 +148,12 @@ REVIEWED_FLAG = "INTEGER NOT NULL DEFAULT 0 CHECK (is_reviewed IN (0, 1))"
 
 # Columns added after the first release. Older databases get them on connect.
 ADDED_COLUMNS = {
-    "issues": {"is_hidden": HIDDEN_FLAG, "is_reviewed": REVIEWED_FLAG},
+    "issues": {
+        "is_hidden": HIDDEN_FLAG,
+        "is_reviewed": REVIEWED_FLAG,
+        "latitude": "REAL",
+        "longitude": "REAL",
+    },
     "posts": {"is_hidden": HIDDEN_FLAG},
     "appeals": {
         "decision_id": "INTEGER REFERENCES moderation_decisions(decision_id)",
@@ -308,10 +315,13 @@ def report_issue(
     postcode,
     desired_outcome=None,
     photo_path=None,
+    latitude=None,
+    longitude=None,
 ):
     cur = conn.execute(
         "INSERT INTO issues (user_id, category, description, desired_outcome, "
-        "street_name, postcode, photo_path) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        "street_name, postcode, photo_path, latitude, longitude) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             user_id,
             category,
@@ -320,6 +330,8 @@ def report_issue(
             street_name,
             postcode,
             photo_path,
+            latitude,
+            longitude,
         ),
     )
     conn.execute(

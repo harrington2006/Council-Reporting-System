@@ -224,3 +224,37 @@ def test_photo_must_be_a_jpg_or_png(client, uploads):
     )
 
     assert response.status_code == 415
+
+
+def test_issue_stores_the_pinned_map_location(client):
+    response = client.post(
+        "/api/issues/", json=payload(latitude=51.88912, longitude=0.94321)
+    )
+    assert response.status_code == 201
+    issue = response.json()
+    assert issue["latitude"] == 51.88912
+    assert issue["longitude"] == 0.94321
+
+    detail = client.get(f"/api/issues/{issue['issue_id']}").json()
+    assert (detail["latitude"], detail["longitude"]) == (51.88912, 0.94321)
+
+
+def test_issue_without_a_map_pin_has_no_coordinates(client):
+    issue = client.post("/api/issues/", json=payload()).json()
+    assert issue["latitude"] is None
+    assert issue["longitude"] is None
+
+
+@pytest.mark.parametrize(
+    "coordinates",
+    [
+        {"latitude": 51.88},
+        {"longitude": 0.94},
+        {"latitude": 91, "longitude": 0.94},
+        {"latitude": 51.88, "longitude": -181},
+    ],
+)
+def test_issue_rejects_incomplete_or_invalid_coordinates(client, conn, coordinates):
+    response = client.post("/api/issues/", json=payload(**coordinates))
+    assert response.status_code == 422
+    assert db.search_issues(conn) == []

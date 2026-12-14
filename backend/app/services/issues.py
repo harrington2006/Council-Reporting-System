@@ -64,6 +64,8 @@ def create_issue_report(
     postcode: str,
     description: str,
     desired_outcome: str,
+    latitude: float | None = None,
+    longitude: float | None = None,
 ) -> dict:
     """Validate and store a new issue report, returning the created row."""
     category, street_name, postcode, description, desired_outcome = (
@@ -79,6 +81,8 @@ def create_issue_report(
         street_name,
         postcode,
         desired_outcome,
+        latitude=latitude,
+        longitude=longitude,
     )
     row = conn.execute("SELECT * FROM issues WHERE issue_id = ?", (issue_id,)).fetchone()
     return dict(row)
