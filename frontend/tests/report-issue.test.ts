@@ -104,3 +104,17 @@ test("photo upload shows the server's reason when it is rejected", async () => {
 
   await assert.rejects(uploadIssuePhoto(12, photo), /Photo must be 5 MB or smaller/);
 });
+
+test("report sends the pinned map location with the issue", async () => {
+  const request = mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response(JSON.stringify({}), { status: 201 }),
+  );
+  const pinned = { ...report, latitude: 51.88912, longitude: 0.94321 };
+
+  await reportIssue(pinned);
+
+  const [, options] = request.mock.calls[0].arguments;
+  assert.deepEqual(JSON.parse(options.body), pinned);
+});
