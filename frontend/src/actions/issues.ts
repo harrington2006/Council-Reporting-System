@@ -33,6 +33,8 @@ export type ReportedIssue = IssueReportInput & {
   user_id: number;
   status: IssueStatus;
   photo_path: string | null;
+  latitude: number | null;
+  longitude: number | null;
   created_at: string;
 };
 

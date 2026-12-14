@@ -7,6 +7,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Link } from "react-router";
+import IssueMap from "@/components/issue-map-lazy";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -32,19 +33,7 @@ function CardHeading({ icon: Icon, children }: { icon: LucideIcon; children: str
 
 export function LocationCard({ issue }: { issue: IssueDetail }) {
   const { latitude: lat, longitude: lon } = issue;
-  if (lat == null || lon == null) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardHeading icon={MapPin}>Location</CardHeading>
-          <CardDescription>{issue.locationLabel}</CardDescription>
-        </CardHeader>
-      </Card>
-    );
-  }
-  const pad = 0.012;
-  const bbox = [lon - pad * 1.6, lat - pad, lon + pad * 1.6, lat + pad].join(",");
-  const src = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lon}`;
+  const pinned = lat != null && lon != null;
 
   return (
     <Card>
@@ -53,15 +42,24 @@ export function LocationCard({ issue }: { issue: IssueDetail }) {
         <CardDescription>{issue.locationLabel}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
-        <iframe
-          title={`Map showing ${issue.locationLabel}`}
-          src={src}
-          loading="lazy"
-          className="h-52 w-full rounded-lg border-0 ring-1 ring-foreground/10"
-        />
-        <p className="text-xs text-muted-foreground">
-          {lat.toFixed(5)}, {lon.toFixed(5)}
-        </p>
+        {pinned ? (
+          <>
+            <IssueMap
+              mode="readonly"
+              value={{ lng: lon, lat }}
+              className="h-56"
+              aria-label={`Map showing ${issue.locationLabel}`}
+            />
+            <p className="text-xs text-muted-foreground">
+              {lat.toFixed(5)}, {lon.toFixed(5)}
+            </p>
+          </>
+        ) : (
+          // Reports made before map pins existed only have an address.
+          <p className="text-sm text-muted-foreground">
+            No map pin was added for this report.
+          </p>
+        )}
       </CardContent>
     </Card>
   );
