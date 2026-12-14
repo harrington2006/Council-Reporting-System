@@ -28,3 +28,6 @@ export const SORT_OPTIONS = [
   { value: "newest", label: "Newest first" },
   { value: "oldest", label: "Oldest first" },
 ];
+
+// Where the location picker opens before a pin is dropped (Colchester, CO4).
+export const DEFAULT_MAP_CENTER = { lng: 0.9, lat: 51.889 };

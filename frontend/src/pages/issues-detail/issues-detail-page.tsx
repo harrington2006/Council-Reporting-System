@@ -33,6 +33,8 @@ type ApiIssue = {
   street_name: string;
   postcode: string;
   photo_path: string | null;
+  latitude: number | null;
+  longitude: number | null;
   status: IssueDetail["status"];
   created_at: string;
   reported_by: string;
@@ -169,6 +171,8 @@ function IssueDetailForId({ issueId }: { issueId: string }) {
           whatWouldHelp:
             apiIssue.desired_outcome || "No desired outcome was provided.",
           locationLabel: `${apiIssue.street_name}, ${apiIssue.postcode}`,
+          latitude: apiIssue.latitude ?? undefined,
+          longitude: apiIssue.longitude ?? undefined,
           photos: apiIssue.photo_path
             ? [
                 {

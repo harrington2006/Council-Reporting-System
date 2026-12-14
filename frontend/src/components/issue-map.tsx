@@ -36,7 +36,9 @@ function hasWebGL() {
   if (webglSupport === undefined) {
     try {
       const canvas = document.createElement("canvas");
-      webglSupport = !!(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));
+      webglSupport = !!(
+        canvas.getContext("webgl2") ?? canvas.getContext("webgl")
+      );
     } catch {
       webglSupport = false;
     }
@@ -67,7 +69,9 @@ export default function IssueMap(props: IssueMapProps) {
   // Read once, when the map is created; later changes only move the marker.
   const initialViewRef = useRef({
     center:
-      value ?? (interactive ? props.initialCenter : undefined) ?? DEFAULT_MAP_CENTER,
+      value ??
+      (interactive ? props.initialCenter : undefined) ??
+      DEFAULT_MAP_CENTER,
     zoom: value ? PINNED_ZOOM : PICKER_ZOOM,
   });
   // Latest callback, so the map is not rebuilt whenever the parent re-renders.
@@ -203,7 +207,9 @@ export default function IssueMap(props: IssueMapProps) {
         <MapPinOff className="size-5" aria-hidden />
         <p>The map is not available right now.</p>
         {import.meta.env.DEV && !ACCESS_TOKEN && (
-          <p className="text-xs">Set VITE_MAPBOX_ACCESS_TOKEN in frontend/.env.local</p>
+          <p className="text-xs">
+            Set VITE_MAPBOX_ACCESS_TOKEN in frontend/.env.local
+          </p>
         )}
       </div>
     );
@@ -216,7 +222,9 @@ export default function IssueMap(props: IssueMapProps) {
       role="region"
       aria-label={
         props["aria-label"] ??
-        (interactive ? "Map: click to pin the issue location" : "Map of the issue location")
+        (interactive
+          ? "Map: click to pin the issue location"
+          : "Map of the issue location")
       }
     />
   );

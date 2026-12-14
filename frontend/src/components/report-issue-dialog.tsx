@@ -1,9 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactElement } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { reportIssue, uploadIssuePhoto } from "@/actions/issues";
+import IssueMap from "@/components/issue-map-lazy";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -60,6 +61,7 @@ export default function ReportIssueDialog({
     handleSubmit,
     reset,
     setError,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<ReportIssueFormValues>({
     resolver: zodResolver(reportIssueSchema),
@@ -70,6 +72,21 @@ export default function ReportIssueDialog({
       desired_outcome: "",
     },
   });
+
+  const [latitude, longitude] = useWatch({
+    control,
+    name: ["latitude", "longitude"],
+  });
+  const pin =
+    latitude !== undefined && longitude !== undefined
+      ? { lat: latitude, lng: longitude }
+      : null;
+
+  function setPin(next: { lat: number; lng: number } | null) {
+    const options = { shouldDirty: true, shouldValidate: true };
+    setValue("latitude", next?.lat, options);
+    setValue("longitude", next?.lng, options);
+  }
 
   function handleOpenChange(next: boolean) {
     setUncontrolledOpen(next);
@@ -116,7 +133,8 @@ export default function ReportIssueDialog({
       }}
     >
       {trigger && <DialogTrigger render={trigger} />}
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
+
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto w-[90vw] max-w-360 sm:max-w-360">
         <form
           className="flex flex-col gap-4"
           onSubmit={handleSubmit(onSubmit)}
@@ -183,6 +201,35 @@ export default function ReportIssueDialog({
               />
               <FieldError message={errors.postcode?.message} />
             </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label id="location-pin-label">Exact location (optional)</Label>
+            <IssueMap
+              mode="interactive"
+              value={pin}
+              onChange={setPin}
+              className="h-72"
+              aria-label="Map: click to pin the exact location of the issue"
+            />
+            <div className="flex min-h-8 items-center justify-between gap-2">
+              <p className="text-sm text-muted-foreground" aria-live="polite">
+                {pin
+                  ? `Pinned at ${pin.lat.toFixed(5)}, ${pin.lng.toFixed(5)}. Drag the pin to adjust.`
+                  : "Click the map to pin the exact spot."}
+              </p>
+              {pin && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setPin(null)}
+                >
+                  Clear pin
+                </Button>
+              )}
+            </div>
+            <FieldError message={errors.latitude?.message} />
           </div>
 
           <div className="flex flex-col gap-1.5">
